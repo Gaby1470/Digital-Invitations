@@ -1,142 +1,131 @@
-'use client';
+import { ArrowRight, Check, MessageCircle, Sparkles } from 'lucide-react';
 
-import Link from 'next/link';
-import { Check } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+const whatsappNumber = '528441207267';
 
-// Re-using the tiers data structure
 const tiers = [
   {
     name: 'Plantilla',
-    priceId: 'price_template_tier_placeholder',
-    price: '$799 MXN',
-    description: 'Elige cualquiera de nuestras plantillas y personalízala para tu evento. Ideal para bodas, cumpleaños, baby showers y más.',
+    price: '$799',
+    description: 'Elige una de nuestras plantillas y personalízala para celebrar tu evento.',
     features: [
-      'Publicación de la plantilla con:',
-      'Plantilla de colores e imagen personalizable',
+      'Colores e imagen personalizables',
       'Hasta 150 invitados',
-      'URL de la pagina + personalización',
-      'Revisón de RSVP y confirmación de asistencia',
+      'URL de la página personalizada',
+      'Revisión de RSVP y confirmación de asistencia',
     ],
-    cta: 'Comenzar',
+    note: 'Contáctanos para recibir los detalles de pago por transferencia.',
+    message: 'Hola, me interesa el paquete de Plantilla para mi evento. ¿Me pueden compartir los detalles?',
     primary: true,
   },
   {
     name: 'Personalizado',
-    priceId: 'contact',
-    price: '$1499 MXN',
-    description: 'Un diseño único adaptado a tu evento. Trabajaremos contigo para crear una invitación única.',
+    price: '$1,499',
+    description: 'Creamos contigo una invitación única, adaptada a la esencia de tu evento.',
     features: [
-      'Todo en el paquete de plantilla, más:',
+      'Todo lo incluido en el paquete Plantilla',
       'Diseño personalizado de tu invitación',
-      'Soporte dedicado',
-      'URL personalizado',
-      'Musica de fondo y animaciones personalizadas',
+      'Soporte dedicado y URL personalizada',
+      'Música de fondo y animaciones personalizadas',
       'Mapa interactivo y RSVP avanzado',
-      'Correción de errores y revisiones',
+      'Corrección de errores y revisiones',
       'Cuenta regresiva para el evento',
     ],
-    cta: 'Contactar',
+    note: 'El costo puede variar según la personalización.',
+    message: 'Hola, me interesa el paquete Personalizado para mi evento. ¿Me pueden compartir los detalles?',
     primary: false,
   },
 ];
 
-export default function PricingPage() {
-  const router = useRouter();
-  return (
-    <div className="relative w-full py-16 md:py-24 lg:py-32 overflow-hidden bg-slate-50 dark:bg-gray-950">
-      {/* Background gradients from home page */}
-      <div className="absolute top-0 -left-4 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 dark:opacity-10"></div>
-      <div className="absolute top-0 -right-4 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 dark:opacity-10"></div>
-      <div className="absolute -bottom-8 left-20 w-72 h-72 bg-indigo-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 dark:opacity-10"></div>
-      <div className="absolute -bottom-8 right-20 w-72 h-72 bg-yellow-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 dark:opacity-10"></div>
+function whatsappLink(message: string) {
+  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+}
 
-      <div className="container relative px-4 md:px-6 mx-auto">
-        <div className="mx-auto max-w-4xl text-center">
-          <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl">
-            Elige el paquete <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-pink-500">perfecto</span> para tu evento
+export default function PricingPage() {
+  return (
+    <div className="relative overflow-hidden bg-slate-50 py-16 dark:bg-gray-950 md:py-24">
+      <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-0 h-72 w-72 rounded-full bg-purple-300 opacity-20 blur-3xl dark:opacity-10" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-20 top-20 h-72 w-72 rounded-full bg-pink-300 opacity-20 blur-3xl dark:opacity-10" />
+
+      <div className="container relative mx-auto px-4 md:px-6">
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="inline-flex items-center gap-2 rounded-full bg-indigo-100 px-4 py-1.5 text-sm font-semibold text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300">
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            Una invitación para cada ocasión
+          </span>
+          <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-5xl md:text-6xl">
+            Elige el paquete <span className="bg-gradient-to-r from-indigo-600 to-pink-500 bg-clip-text text-transparent">perfecto</span> para tu evento
           </h1>
-          <p className="mt-6 text-lg text-gray-600 dark:text-gray-400">
-            Tenemos opciones que se adaptan a tus necesidades. Ya sea que quieras una plantilla lista para usar o un diseño completamente personalizado.
+          <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-gray-600 dark:text-gray-400">
+            Desde una plantilla personalizable hasta un diseño hecho a tu medida. Elige la opción ideal para celebrar tus momentos especiales.
           </p>
         </div>
 
-        <div className="mt-16 grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12 max-w-4xl mx-auto">
+        <div className="mx-auto mt-12 grid max-w-5xl grid-cols-1 gap-6 md:mt-16 md:grid-cols-2">
           {tiers.map((tier) => (
-            <div
+            <article
               key={tier.name}
-              className={`rounded-3xl p-8 shadow-2xl transition-all duration-300 hover:shadow-indigo-500/20 hover:-translate-y-1 ${
+              className={`flex flex-col rounded-3xl p-7 shadow-xl shadow-indigo-950/5 sm:p-9 ${
                 tier.primary
-                  ? 'bg-gradient-to-br from-indigo-600 to-purple-600 text-white ring-2 ring-purple-400'
-                  : 'bg-white dark:bg-gray-900 ring-1 ring-gray-200 dark:ring-gray-800'
+                  ? 'bg-gradient-to-br from-indigo-600 to-purple-700 text-white ring-1 ring-indigo-500'
+                  : 'bg-white text-gray-900 ring-1 ring-gray-200 dark:bg-gray-900 dark:text-white dark:ring-gray-800'
               }`}
             >
-              <h2 className={`text-2xl font-bold ${tier.primary ? 'text-white' : 'text-gray-900 dark:text-white'}`}>
-                {tier.name}
-              </h2>
-              <p className={`mt-4 flex items-baseline gap-x-2 ${tier.primary ? 'text-indigo-100' : 'text-gray-500 dark:text-gray-400'}`}>
-                <span className="text-5xl font-extrabold tracking-tight">
-                  {tier.price}
-                </span>
-              </p>
-              {tier.name === 'Personalizado' && (
-                <p className="mt- text-sm italic text-gray-500 dark:text-gray-400">
-                  El costo puede variar segun la personalizacion
-                </p>
-              )}
-              <p className={`mt-6 text-base leading-7 ${tier.primary ? 'text-indigo-200' : 'text-gray-600 dark:text-gray-300'}`}>
+              <h2 className="text-2xl font-bold">{tier.name}</h2>
+              <p className={`mt-3 min-h-14 text-base leading-7 ${tier.primary ? 'text-indigo-100' : 'text-gray-600 dark:text-gray-300'}`}>
                 {tier.description}
               </p>
-              <ul
-                role="list"
-                className={`mt-10 space-y-4 text-sm leading-6 ${tier.primary ? 'text-indigo-100' : 'text-gray-600 dark:text-gray-400'}`}
-              >
-                {tier.features.map((feature) => (
-                  <li key={feature} className="flex gap-x-3 items-center">
-                    <Check
-                      className={`h-6 w-5 flex-none ${tier.primary ? 'text-white' : 'text-indigo-600'}`}
-                      aria-hidden="true"
-                    />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-              {tier.name === 'Plantilla' ? (
-                <div className={`mt-10 text-center rounded-lg p-4 ${tier.primary ? 'bg-white/10' : 'bg-gray-100 dark:bg-gray-800'}`}>
-                    <p className="font-semibold">Para pagar con transferencia:</p>
-                    <p className={`mt-2 text-sm ${tier.primary ? 'text-indigo-200' : 'text-gray-600 dark:text-gray-300'}`}>
-                        Por favor, contáctanos para recibir los detalles.
-                    </p>
-                    <Link href="/contact" className={`mt-4 inline-block font-semibold ${tier.primary ? 'text-white hover:text-indigo-100' : 'text-indigo-600 hover:text-indigo-500'}`}>
-                        Contactar ahora &rarr;
-                    </Link>
-                </div>
-              ) : (
-                <button
-                  onClick={() => {
-                    if (tier.priceId === 'contact') {
-                      router.push('/contact');
-                    }
-                  }}
-                  disabled={tier.priceId !== 'contact'}
-                  className={`mt-10 block w-full rounded-full px-4 py-3 text-center text-base font-semibold leading-6 shadow-md transition-transform active:scale-95 ${
+
+              <p className="mt-8 flex items-baseline gap-2">
+                <span className="text-5xl font-extrabold tracking-tight">{tier.price}</span>
+                <span className={`text-sm font-semibold ${tier.primary ? 'text-indigo-100' : 'text-gray-500 dark:text-gray-400'}`}>MXN</span>
+              </p>
+              <p className={`mt-3 text-sm leading-6 ${tier.primary ? 'text-indigo-100' : 'text-gray-500 dark:text-gray-400'}`}>
+                {tier.note}
+              </p>
+
+              <div className={`mt-8 border-t pt-7 ${tier.primary ? 'border-white/20' : 'border-gray-100 dark:border-gray-800'}`}>
+                <h3 className="text-sm font-semibold">Qué incluye</h3>
+                <ul role="list" className={`mt-5 space-y-4 text-sm leading-6 ${tier.primary ? 'text-indigo-50' : 'text-gray-600 dark:text-gray-300'}`}>
+                  {tier.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-3">
+                      <Check className={`mt-0.5 h-5 w-5 shrink-0 ${tier.primary ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'}`} aria-hidden="true" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mt-auto pt-10">
+                <a
+                  href={whatsappLink(tier.message)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-center text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
                     tier.primary
-                      ? 'bg-white text-indigo-600 hover:bg-indigo-50 focus-visible:outline-white'
+                      ? 'bg-white text-indigo-700 hover:bg-indigo-50 focus-visible:outline-white'
                       : 'bg-indigo-600 text-white hover:bg-indigo-700 focus-visible:outline-indigo-600'
-                  } disabled:opacity-50`}
+                  }`}
                 >
-                  {tier.cta}
-                </button>
-              )}
-            </div>
+                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                  Consultar por WhatsApp
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
+            </article>
           ))}
         </div>
-        
-        <div className="mt-16 text-center">
-          <p className="text-gray-500 dark:text-gray-400">
-            ¿Tienes preguntas? <Link href="/contact" className="font-semibold text-indigo-600 hover:text-indigo-500">Contáctanos</Link>
-          </p>
-        </div>
+
+        <p className="mt-12 text-center text-gray-600 dark:text-gray-400">
+          ¿Tienes preguntas?{' '}
+          <a
+            href={whatsappLink('Hola, tengo una pregunta sobre sus invitaciones digitales.')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-indigo-700 underline decoration-indigo-300 underline-offset-4 hover:text-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-indigo-400 dark:hover:text-indigo-300"
+          >
+            Escríbenos por WhatsApp
+          </a>
+        </p>
       </div>
     </div>
   );
