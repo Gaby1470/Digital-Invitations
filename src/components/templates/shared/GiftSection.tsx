@@ -1,5 +1,6 @@
 // src/components/templates/shared/GiftSection.tsx
 import { Gift } from "lucide-react";
+import { toExternalUrl } from "@/lib/links";
 
 type GiftSectionProps = {
   giftUrl?: string;
@@ -10,14 +11,6 @@ type GiftSectionProps = {
   textColor?: string;
 };
 
-function normalizeExternalUrl(value?: string): string {
-  if (!value) return '#';
-  const trimmed = value.trim();
-  if (!trimmed) return '#';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
-}
-
 export default function GiftSection({
   giftUrl,
   giftTitle,
@@ -26,11 +19,10 @@ export default function GiftSection({
   primaryColor,
   textColor,
 }: GiftSectionProps) {
-  if (!giftUrl) {
+  const finalGiftUrl = toExternalUrl(giftUrl);
+  if (!finalGiftUrl) {
     return null;
   }
-
-  const finalGiftUrl = normalizeExternalUrl(giftUrl);
 
   return (
     <section className="py-16 md:py-24 px-4">
@@ -42,7 +34,7 @@ export default function GiftSection({
           <Gift size={40} style={{ color: primaryColor || '#111' }} />
         </div>
         <h2
-          className="text-4xl font-bold"
+          className="text-3xl md:text-4xl font-bold"
           style={{ color: textColor }}
         >
           {giftTitle || 'Mesa de Regalos'}
@@ -57,7 +49,7 @@ export default function GiftSection({
           href={finalGiftUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-block px-10 py-4 text-lg font-semibold rounded-full transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-xl"
+          className="inline-flex min-h-12 items-center justify-center px-8 py-3 text-base font-semibold rounded-full transition-all duration-300 ease-in-out transform hover:scale-105 active:scale-95 hover:shadow-xl"
           style={{
             backgroundColor: primaryColor || '#111',
             color: 'white',

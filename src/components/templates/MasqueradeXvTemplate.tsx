@@ -9,15 +9,9 @@ import Countdown from "./shared/Countdown";
 import { RsvpTrigger } from "./shared/RsvpTrigger";
 import { AddToCalendar } from "./shared/AddToCalendar";
 import { getCalendarEventFromData } from "@/lib/calendar";
-
-function normalizeExternalUrl(value?: string): string {
-  if (!value) return '#';
-  const trimmed = value.trim();
-  if (!trimmed) return '#';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (/^www\./i.test(trimmed)) return `https://${trimmed}`;
-  return `https://maps.google.com/maps?q=${encodeURIComponent(trimmed)}`;
-}
+import { formatEventDate, formatEventTime } from "@/lib/format";
+import { toExternalUrl, toMapLink, getVenueMap } from "@/lib/links";
+import { MapEmbed } from "./shared/MapEmbed";
 
 function AnimatedSection({
   children,
@@ -84,11 +78,17 @@ export default function MasqueradeXvTemplate({
     });
   }, []);
 
-  const mapSrc = invitationData.mainVenueAddress
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(invitationData.mainVenueAddress)}&t=&z=13&ie=UTF8&iwloc=&output=embed`
-    : "";
+  const venueMap = getVenueMap({
+    address: invitationData.mainVenueAddress,
+    mapUrl: invitationData.mainVenueMapUrl,
+    name: invitationData.locationName,
+    city: invitationData.venue_city,
+  });
+  const eventDayMonth = formatEventDate(invitationData.event_date, { day: 'numeric', month: 'long' });
+  const eventTimeLabel = formatEventTime(invitationData.event_date);
 
   const dressCode: DressCode | undefined = invitationData.dressCode;
+  const dressCodeLink = toExternalUrl(invitationData.dressCodeLink);
 
   return (
     <div
@@ -136,6 +136,7 @@ export default function MasqueradeXvTemplate({
               src="/corner-black.webp"
               alt=""
               fill
+              sizes="(min-width: 640px) 200px, 112px"
               className="object-contain object-right-top"
               priority
             />
@@ -147,6 +148,7 @@ export default function MasqueradeXvTemplate({
               src="/corner-black.webp"
               alt=""
               fill
+              sizes="(min-width: 640px) 200px, 112px"
               className="object-contain object-right-top"
               style={{ transform: "scaleX(-1)" }}
               priority
@@ -159,6 +161,7 @@ export default function MasqueradeXvTemplate({
               src="/corner-black.webp"
               alt=""
               fill
+              sizes="(min-width: 640px) 200px, 112px"
               className="object-contain object-right-bottom"
               style={{ transform: "scaleY(-1)" }}
               priority
@@ -171,6 +174,7 @@ export default function MasqueradeXvTemplate({
               src="/corner-black.webp"
               alt=""
               fill
+              sizes="(min-width: 640px) 200px, 112px"
               className="object-contain object-right-top"
               style={{ transform: "scale(-1, -1)" }}
               priority
@@ -191,7 +195,7 @@ export default function MasqueradeXvTemplate({
             >
               <Image 
                 src="/mascara-logo.webp"
-                alt="Masquerade Mask" 
+                alt="Antifaz" 
                 width={250} 
                 height={200}
                 className="mx-auto"
@@ -205,7 +209,7 @@ export default function MasqueradeXvTemplate({
               transition={{ duration: 0.8, delay: 0.5 }}
               className="text-2xl uppercase tracking-widest mb-4"
             >
-              {invitationData.heroTitle || "Save the Date"}
+              {invitationData.heroTitle || "Guarda la Fecha"}
             </motion.p>
 
             <motion.h1
@@ -233,35 +237,35 @@ export default function MasqueradeXvTemplate({
               XV
             </motion.h2>
 
-            {invitationData.event_date && (
+            {eventDayMonth && (
               <motion.div 
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.8, delay: 1.4 }}
                 className="text-2xl mb-8"
               >
-                <p>{new Date(invitationData.event_date).toLocaleDateString('es-ES', { day: 'numeric' })} de {new Date(invitationData.event_date).toLocaleDateString('es-ES', { month: 'long' })}</p>
-                <p>{new Date(invitationData.event_date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}</p>
+                <p>{eventDayMonth}</p>
+                {eventTimeLabel && <p>{eventTimeLabel}</p>}
               </motion.div>
             )}
 
-            {invitationData.event_date && (
+            {eventDayMonth && (
               <Countdown 
                 targetDate={invitationData.event_date}
-                className="flex flex-nowrap justify-center items-start gap-4 sm:gap-8 mt-8 mx-auto px-6 sm:px-12"
+                className="flex flex-nowrap justify-center items-start gap-3 sm:gap-8 mt-8 mx-auto px-2 sm:px-12"
                 itemClassName="text-center shrink-0"
                 numberClassName="block text-3xl sm:text-4xl"
-                labelClassName="block text-xs uppercase tracking-widest"
+                labelClassName="block text-xs uppercase tracking-wide sm:tracking-widest"
               />
             )}
 
-            {invitationData.event_date && (
+            {eventDayMonth && (
               <div className="mt-8 flex justify-center">
                 <AddToCalendar
                   event={getCalendarEventFromData(invitationData)}
-                  primaryColor={invitationData.primaryColor}
-                  textColor="#ffffff"
-                  variant="glass"
+                  primaryColor={invitationData.primaryColor || "#800020"}
+                  textColor="#fff8ec"
+                  variant="solid"
                 />
               </div>
             )}
@@ -285,10 +289,10 @@ export default function MasqueradeXvTemplate({
             <div className="max-w-xl mx-auto">
               <AnimatedSection>
                 <h2
-                  className="text-4xl sm:text-5xl font-serif text-center mb-12"
+                  className="text-4xl sm:text-5xl font-script text-center mb-12"
                   style={{ color: invitationData.textColor }}
                 >
-                  {invitationData.timelineTitle || "The Celebration"}
+                  {invitationData.timelineTitle || "La Celebración"}
                 </h2>
               </AnimatedSection>
 
@@ -308,12 +312,12 @@ export default function MasqueradeXvTemplate({
                       <p className="text-base tracking-wide leading-relaxed opacity-80 max-w-xs" style={{ color: invitationData.textColor }}>
                         {item.location}
                       </p>
-                      {item.mapLink && (
+                      {toMapLink(item.mapLink) && (
                         <a
-                          href={normalizeExternalUrl(item.mapLink)}
+                          href={toMapLink(item.mapLink)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-4 inline-block px-6 py-2 rounded-full border text-sm font-semibold tracking-wider uppercase transition hover:bg-black/10"
+                          className="mt-4 inline-flex items-center min-h-11 px-6 py-2 rounded-full border text-sm font-semibold tracking-wider uppercase transition hover:bg-black/10 active:scale-95"
                           style={{
                             borderColor: `${invitationData.primaryColor || invitationData.textColor}80`,
                             color: invitationData.primaryColor || invitationData.textColor,
@@ -346,9 +350,9 @@ export default function MasqueradeXvTemplate({
               />
               <AnimatedSection>
                 <p className="text-sm tracking-[0.3em] uppercase font-bold mb-3" style={{color: invitationData.secondaryColor}}>
-                  Dress Code
+                  Etiqueta
                 </p>
-                <h2 className="text-4xl font-serif text-center mb-8" style={{ color: invitationData.textColor }}>
+                <h2 className="text-4xl font-script text-center mb-8" style={{ color: invitationData.textColor }}>
                   Código de Vestimenta
                 </h2>
                 <div className="w-full px-4">
@@ -358,18 +362,20 @@ export default function MasqueradeXvTemplate({
                     textColor={invitationData.textColor}
                   />
                 </div>
+                {dressCodeLink && (
                   <a
-                    href={normalizeExternalUrl(invitationData.dressCodeLink || 'https://www.pinterest.com/search/pins/?q=masquerade%20dress%20code')}
+                    href={dressCodeLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-6 inline-block px-6 py-2 rounded-full border text-sm font-semibold tracking-wider uppercase transition hover:bg-black/10"
+                    className="mt-6 inline-flex items-center min-h-11 px-6 py-2 rounded-full border text-sm font-semibold tracking-wider uppercase transition hover:bg-black/10 active:scale-95"
                     style={{
                       borderColor: '#580409',
                       color: '#580409',
                     }}
                   >
-                    Dress Code
+                    Ver inspiración
                   </a>
+                )}
               </AnimatedSection>
               <Image
                 src="/black-separator-2.png"
@@ -383,25 +389,21 @@ export default function MasqueradeXvTemplate({
         )}
 
         {/* Map Section */}
-        {mapSrc && (
+        {venueMap.embedSrc && (
           <section className="w-full flex flex-col items-center pt-10 pb-24 sm:pb-28 px-6">
             <AnimatedSection>
-                <h2 className="text-4xl font-serif text-center mb-8" style={{ color: '#580409'}}>
+                <h2 className="text-4xl font-script text-center mb-8" style={{ color: '#580409'}}>
                   Ubicación
                 </h2>
-                {invitationData.locationName && <p className="text-2xl font-serif italic mb-4 text-center">{invitationData.locationName}</p>}
-                <p className="text-base tracking-wide text-center max-w-xs mx-auto leading-relaxed mb-8">
-                  {invitationData.mainVenueAddress}
-                </p>
+                {invitationData.locationName && <p className="text-2xl font-script italic mb-4 text-center">{invitationData.locationName}</p>}
+                {venueMap.address && (
+                  <p className="text-base tracking-wide text-center max-w-xs mx-auto leading-relaxed mb-8">
+                    {venueMap.address}
+                  </p>
+                )}
               </AnimatedSection>
             <div className="h-[30vh] w-full max-w-3xl grayscale">
-              <iframe
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                loading="lazy"
-                src={mapSrc}
-              />
+              <MapEmbed src={venueMap.embedSrc} accentColor={invitationData.primaryColor || "#800020"} />
             </div>
           </section>
         )}

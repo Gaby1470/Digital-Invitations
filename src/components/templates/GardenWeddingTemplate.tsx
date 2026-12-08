@@ -11,6 +11,9 @@ import { RsvpTrigger } from './shared/RsvpTrigger';
 import { AddToCalendar } from './shared/AddToCalendar';
 import { getCalendarEventFromData } from '@/lib/calendar';
 import { Calendar } from 'lucide-react';
+import { formatEventDate } from '@/lib/format';
+import { toExternalUrl, toMapLink, getVenueMap } from '@/lib/links';
+import { getFocalPoint } from '@/lib/focal';
 
 // A utility for animations, similar to other templates
 function AnimatedSection({ children, delay = 0 }: { children: React.ReactNode; delay?: number; }) {
@@ -52,40 +55,21 @@ function getTimelineIcon(title: string, index: number): string {
   return TIMELINE_ICONS[index % TIMELINE_ICONS.length].src;
 }
 
-function normalizeExternalUrl(value?: string): string {
-  if (!value) return '#';
-  const trimmed = value.trim();
-  if (!trimmed) return '#';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (/^www\./i.test(trimmed)) return `https://${trimmed}`;
-  return `https://maps.google.com/maps?q=${encodeURIComponent(trimmed)}`;
-}
-
-function normalizePinterestUrl(url?: string): string {
-  if (!url) return '#';
-  const trimmed = url.trim();
-  if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
-    return trimmed;
-  }
-  return `https://${trimmed}`;
-}
-
 export default function GardenWeddingTemplate({ template, data, invitationId, onRsvpClick }: GardenWeddingTemplateProps) {
   const { defaultData, features } = template;
   const invitationData = { ...defaultData, ...data };
 
   const coupleNames = invitationData.heroNames || `${invitationData.partner1Name || "Alicia"} & ${invitationData.partner2Name || "Oliver"}`;
 
-  // Parse date for stylized display
-  const dateObj = invitationData.event_date ? new Date(invitationData.event_date) : new Date(2026, 10, 7); // Nov 7, 2026 fallback
-  const weddingDay = dateObj.toLocaleDateString('es-MX', { day: '2-digit' });
-  const weddingMonth = dateObj.toLocaleDateString('es-MX', { month: 'long' });
-  const weddingYear = dateObj.toLocaleDateString('es-MX', { year: 'numeric' });
+  const weddingDay = formatEventDate(invitationData.event_date, { day: '2-digit' });
+  const weddingMonth = formatEventDate(invitationData.event_date, { month: 'long' });
+  const weddingYear = formatEventDate(invitationData.event_date, { year: 'numeric' });
 
   const primaryText = invitationData.textColor || '#292524';
   const accentColor = invitationData.primaryColor || '#646f58';
   const cardBgColor = invitationData.secondaryColor || '#8c8470';
   const bgColor = invitationData.backgroundColor || '#Fdfbf5';
+  const buttonTextColor = invitationData.buttonTextColor || '#fcfaf2';
 
   // Venue image controls
   const venueImageHeight = 144; // px
@@ -104,39 +88,40 @@ export default function GardenWeddingTemplate({ template, data, invitationId, on
     ? invitationData.galleryImages
     : ['/acuarela1.webp', '/acuarela2.webp', '/save-date-acuarela.jpg', '/garden-background.webp'];
 
-  const normalizeLink = (value?: string) => {
-    if (!value?.trim()) return '#';
-    const trimmed = value.trim();
-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    return `https://${trimmed}`;
-  }
-
-  const giftRegistryLink = normalizeLink(invitationData.giftRegistryUrl);
-  const mapsLink = normalizeExternalUrl(invitationData.mainVenueAddress);
-  const dressCodeWomenLink = normalizePinterestUrl(invitationData.dressCode?.pinterestUrlWoman);
-  const dressCodeMenLink = normalizePinterestUrl(invitationData.dressCode?.pinterestUrlMan);
+  const giftRegistryLink = toExternalUrl(invitationData.giftRegistryUrl);
+  const giftMessage = invitationData.giftMessage?.trim() || '';
+  const { openUrl: mapsLink } = getVenueMap({
+    address: invitationData.mainVenueAddress,
+    mapUrl: invitationData.mainVenueMapUrl,
+    name: invitationData.locationName,
+    city: invitationData.venue_city,
+  });
+  const dressCodeWomenLink = toExternalUrl(invitationData.dressCode?.pinterestUrlWoman);
+  const dressCodeMenLink = toExternalUrl(invitationData.dressCode?.pinterestUrlMan);
+  const womenAttire = typeof invitationData.dressCode?.woman === 'string' ? invitationData.dressCode.woman : '';
+  const menAttire = typeof invitationData.dressCode?.man === 'string' ? invitationData.dressCode.man : '';
 
   return (
     <div className="max-w-md mx-auto bg-[#Fdfbf5] min-h-screen shadow-2xl overflow-hidden font-sans" style={{ color: primaryText, backgroundColor: bgColor }}>
 
       {/* 1. HERO / COVER SECTION */}
-      <section className="relative w-full h-[800px] flex flex-col items-center justify-center p-6">
+      <section className="relative w-full min-h-[800px] flex flex-col items-center justify-center p-6">
         {/* Full-section background image */}
         <div className="absolute inset-0 z-0">
-          <Image src={invitationData.heroImageUrl || "/garden-background.webp"} alt="Garden background" fill priority sizes="100vw" className="object-cover" />
+          <Image src={invitationData.heroImageUrl || "/garden-background.webp"} alt="Fondo de jardín" fill priority sizes="(max-width: 448px) 100vw, 448px" className="object-cover" style={{ objectPosition: getFocalPoint(invitationData) }} />
         </div>
 
-        <div className="absolute top-0 left-80 w-58 h-58">
-          <Image src={invitationData.heroDecorationUrl || "/flores-blancas.webp"} alt="White flowers" layout="fill" objectFit="contain" />
+        <div className="absolute -top-4 right-0 w-40 h-40 pointer-events-none">
+          <Image src={invitationData.heroDecorationUrl || "/flores-blancas.webp"} alt="Flores blancas" fill sizes="160px" className="object-contain" />
         </div>
 
         {/* Main Invitation Card */}
-        <div className="relative z-10 w-full h-[550px] p-8 text-center shadow-lg flex flex-col justify-center items-center rounded-sm" style={{backgroundColor: cardBgColor, color: invitationData.buttonTextColor || '#f0eee4'}}>
+        <div className="relative z-10 w-full min-h-[550px] p-8 pb-24 text-center shadow-lg flex flex-col justify-center items-center rounded-sm" style={{backgroundColor: cardBgColor, color: invitationData.buttonTextColor || '#f0eee4'}}>
 
 
-          <p className="text-xs tracking-widest uppercase mb-8 z-10"><TextWithBreaks text={invitationData.heroTitle || "Join us for the<br />wedding of"} /></p>
+          <p className="text-xs tracking-widest uppercase mb-8 z-10"><TextWithBreaks text={invitationData.heroTitle || "Acompáñanos a celebrar<br />la boda de"} /></p>
 
-          <h1 className="text-6xl font-serif italic mb-4 z-10 leading-tight">
+          <h1 className="text-[clamp(2.5rem,12vw,3.75rem)] font-script italic mb-4 z-10 leading-tight break-words max-w-full">
             {coupleNames}
           </h1>
 
@@ -146,6 +131,7 @@ export default function GardenWeddingTemplate({ template, data, invitationId, on
           </div>
 
           {/* Outstanding Date Display (Animated) */}
+          {weddingDay && (
           <motion.div 
             className="mt-10 z-10 flex flex-col items-center"
             initial="hidden"
@@ -183,7 +169,7 @@ export default function GardenWeddingTemplate({ template, data, invitationId, on
               className="flex items-center justify-center gap-6"
             >
               <div className="w-12 h-[1px] bg-current opacity-40"></div>
-              <span className="text-6xl font-serif italic leading-none drop-shadow-sm">
+              <span className="text-6xl font-script italic leading-none drop-shadow-sm">
                 {weddingDay}
               </span>
               <div className="w-12 h-[1px] bg-current opacity-40"></div>
@@ -201,17 +187,18 @@ export default function GardenWeddingTemplate({ template, data, invitationId, on
               {weddingYear}
             </motion.span>
           </motion.div>
-        </div>
+          )}
 
-        <div className="absolute bottom-16 left-4 w-32 h-32 z-20">
-          <Image src={invitationData.waxSealUrl || "/wax-seal.png"} alt="Wax seal" layout="fill" objectFit="contain" />
+          <div className="absolute bottom-3 left-3 w-20 h-20 z-20 pointer-events-none">
+            <Image src={invitationData.waxSealUrl || "/wax-seal.png"} alt="Sello de cera" fill sizes="80px" className="object-contain" />
+          </div>
         </div>
       </section>
 
       {/* 2. PROGRAM OF THE DAY */}
       {features.multiEventSchedule && invitationData.timelineItems && (
         <section className="py-16 px-6">
-          <h2 className="text-4xl font-serif italic text-center mb-12" style={{ color: accentColor }}>
+          <h2 className="text-4xl font-script italic text-center mb-12" style={{ color: accentColor }}>
             {invitationData.timelineTitle || "Programa del Día"}
           </h2>
 
@@ -226,32 +213,33 @@ export default function GardenWeddingTemplate({ template, data, invitationId, on
             <div className="space-y-12">
               {invitationData.timelineItems.map((item: TimelineItem, index: number) => (
                 <div className="flex items-center" key={index}>
-                  <div className="w-1/4 flex justify-center z-10 bg-[#fcfaf2] py-2">
+                  <div className="w-1/4 flex justify-center z-10 py-2" style={{ backgroundColor: bgColor }}>
                     <div className="relative w-12 h-12">
                       <Image
                         src={getTimelineIcon(item.title, index)}
                         alt={item.title}
                         fill
+                        sizes="48px"
                         className="object-contain"
                       />
                     </div>
                   </div>
                   <div className="w-3/4 pl-6 text-center">
-                    <h3 className="text-2xl font-serif italic" style={{ color: accentColor }}>{item.title}</h3>
+                    <h3 className="text-2xl font-script italic" style={{ color: accentColor }}>{item.title}</h3>
                     <p className="text-xl mt-1">{item.time}</p>
                     {item.location && <p className="text-[15px] font-serif font-light text-gray-500 mt-1 leading-relaxed tracking-[0.04em]"><TextWithBreaks text={item.location} /></p>}
-                    {item.mapLink && (
+                    {toMapLink(item.mapLink) && (
                       <a
-                        href={normalizeExternalUrl(item.mapLink)}
+                        href={toMapLink(item.mapLink)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-3 inline-block px-5 py-2 rounded-full text-xs font-semibold tracking-widest shadow-sm transition-transform hover:scale-105"
+                        className="mt-3 inline-flex items-center min-h-11 px-5 py-3 rounded-full text-xs font-semibold tracking-widest shadow-sm transition-transform hover:scale-105 active:scale-95"
                         style={{
-                          backgroundColor: invitationData.buttonTextColor || '#fcfaf2',
+                          backgroundColor: buttonTextColor,
                           color: accentColor
                         }}
                       >
-                        UBICACION
+                        UBICACIÓN
                       </a>
                     )}
                   </div>
@@ -266,8 +254,8 @@ export default function GardenWeddingTemplate({ template, data, invitationId, on
       {features.gallery && galleryImages && (
         <section className="py-16 px-6">
           <AnimatedSection>
-            <h2 className="text-4xl font-serif italic text-center mb-12" style={{ color: accentColor }}>
-              {invitationData.galleryTitle || "Our Story"}
+            <h2 className="text-4xl font-script italic text-center mb-12" style={{ color: accentColor }}>
+              {invitationData.galleryTitle || "Nuestra Historia"}
             </h2>
             <div className="grid grid-cols-2 gap-4">
               {galleryImages.map((src: string, index: number) => (
@@ -280,8 +268,9 @@ export default function GardenWeddingTemplate({ template, data, invitationId, on
                 >
                   <Image
                     src={src}
-                    alt={`Gallery image ${index + 1}`}
+                    alt={`Foto de la galería ${index + 1}`}
                     fill
+                    sizes="(max-width: 448px) 50vw, 224px"
                     className="object-cover"
                   />
                 </motion.div>
@@ -292,17 +281,20 @@ export default function GardenWeddingTemplate({ template, data, invitationId, on
       )}
 
       {/* 3. VENUE SECTION */}
-      <section className="text-center pt-12 pb-0 flex flex-col items-center relative overflow-hidden" style={{backgroundColor: accentColor, color: invitationData.buttonTextColor || '#fcfaf2'}}>
-        <h2 className="text-5xl font-serif italic mb-6">{invitationData.locationName || "Ubicación"}</h2>
+      <section className="text-center pt-12 pb-0 flex flex-col items-center relative overflow-hidden" style={{backgroundColor: accentColor, color: buttonTextColor}}>
+        <h2 className="text-5xl font-script italic mb-6">{invitationData.locationName || "Ubicación"}</h2>
         <p className="px-8 text-sm leading-relaxed mb-8"><TextWithBreaks text={invitationData.receptionText || "Nuestra boda se llevará a cabo en:<br />Villa Cantacuzino,<br />Valle de Guadalupe, Baja California, México.<br />¡Esperamos verlos allí para celebrar juntos!"} /></p>
-        <a
-          href={mapsLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="bg-[#fcfaf2] text-[#646f58] px-8 py-3 rounded-full text-xs font-semibold tracking-widest shadow-md hover:bg-gray-100 transition"
-        >
-          Mapa
-        </a>
+        {mapsLink && (
+          <a
+            href={mapsLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center min-h-11 px-8 py-3 rounded-full text-xs font-semibold tracking-widest shadow-md hover:opacity-90 active:scale-95 transition"
+            style={{ backgroundColor: buttonTextColor, color: accentColor }}
+          >
+            Abrir en Maps
+          </a>
+        )}
 
         {/* Venue image */}
         <div
@@ -311,8 +303,9 @@ export default function GardenWeddingTemplate({ template, data, invitationId, on
         >
           <Image
             src={invitationData.venueImageUrl || "/wedding-venue2.webp"}
-            alt="Wedding venue"
+            alt="Lugar de la boda"
             fill
+            sizes="(max-width: 448px) 100vw, 448px"
             className="object-cover"
             style={{ transform: `translate(${venueImageOffsetX}px, ${venueImageOffsetY}px)` }}
           />
@@ -323,85 +316,89 @@ export default function GardenWeddingTemplate({ template, data, invitationId, on
       {features.dressCode && (
         <section className="pb-16">
           <div className="px-6 pt-10 text-center">
-            <h2 className="text-4xl font-serif italic mb-6" style={{color: accentColor}}>
-              {invitationData.dressCodeTitle || "Дресс-код"}
+            <h2 className="text-4xl font-script italic mb-6" style={{color: accentColor}}>
+              {invitationData.dressCodeTitle || "Código de Vestimenta"}
             </h2>
 
             <p 
               className="text-[15px] font-serif font-light text-gray-600 mb-8 leading-8 tracking-[0.045em]" 
             >
-              <TextWithBreaks text={invitationData.dressCodeDetails || "Мы будем рады видеть вас в образах<br />в пастельных, мягких оттенках — это поможет<br />создать лёгкую и гармоничную атмосферу<br />праздника."} />
+              <TextWithBreaks text={invitationData.dressCodeDetails || "Te pedimos asistir con vestimenta formal<br />para celebrar juntos este gran día."} />
             </p>
 
-            {/* Redesigned Attire Buttons */}
-            <div className="flex flex-col sm:flex-row justify-center items-center gap-6 sm:gap-10 mt-8">
-              <div className="flex flex-col items-center">
-                <p className="font-serif italic text-xl mb-3" style={{color: accentColor}}>Mujeres</p>
-                <a
-                  href={dressCodeWomenLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center px-6 py-2.5 rounded-full text-xs font-semibold tracking-widest uppercase shadow-md hover:opacity-85 transition-opacity duration-300"
-                  style={{ backgroundColor: accentColor, color: invitationData.buttonTextColor || '#fcfaf2' }}
-                >
-                  Ver inspiración
-                </a>
+            {/* Attire columns: each shows when it has a description or an inspiration link */}
+            {(womenAttire || dressCodeWomenLink || menAttire || dressCodeMenLink) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 mt-8">
+                {[
+                  { label: 'Mujeres', text: womenAttire, link: dressCodeWomenLink },
+                  { label: 'Hombres', text: menAttire, link: dressCodeMenLink },
+                ]
+                  .filter(({ text, link }) => text || link)
+                  .map(({ label, text, link }) => (
+                    <div key={label} className="flex flex-col items-center">
+                      <p className="font-script italic text-2xl mb-2" style={{ color: accentColor }}>{label}</p>
+                      {text && (
+                        <p className="text-[15px] font-serif font-light text-gray-600 leading-7 mb-3 max-w-xs">
+                          <TextWithBreaks text={text} />
+                        </p>
+                      )}
+                      {link && (
+                        <a
+                          href={link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center min-h-11 px-6 py-3 rounded-full text-xs font-semibold tracking-widest uppercase shadow-md hover:opacity-85 active:scale-95 transition duration-300"
+                          style={{ backgroundColor: accentColor, color: buttonTextColor }}
+                        >
+                          Ver inspiración
+                        </a>
+                      )}
+                    </div>
+                  ))}
               </div>
-
-              <div className="flex flex-col items-center">
-                <p className="font-serif italic text-xl mb-3" style={{color: accentColor}}>Hombres</p>
-                <a
-                  href={dressCodeMenLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center px-6 py-2.5 rounded-full text-xs font-semibold tracking-widest uppercase shadow-md hover:opacity-85 transition-opacity duration-300"
-                  style={{ backgroundColor: accentColor, color: invitationData.buttonTextColor || '#fcfaf2' }}
-                >
-                  Ver inspiración
-                </a>
-              </div>
-            </div>
+            )}
 
           </div>
         </section>
       )}
 
       {/* 5. WISHES & GIFTS */}
+      {(giftRegistryLink || giftMessage) && (
       <section className="py-16 px-4 relative">
-         <div className="absolute inset-0 opacity-30 pointer-events-none flex items-center justify-center border border-dashed border-gray-400">
-            [Background Floral/Lilies Placeholder]
-         </div>
-
         {/* Gift Card */}
         <div className="bg-[#fcfaf2] rounded-lg p-8 shadow-md relative max-w-sm mx-auto mb-8 z-10 rotate-1">
           <div className="absolute -top-6 left-1/2 -translate-x-1/2">
             <Image
               src={invitationData.giftIconUrl || "/green-gift.png"}
-              alt="Green gift icon"
+              alt="Ícono de regalo"
               width={48}
               height={48}
               className="object-contain"
             />
           </div>
 
-          <h3 className="text-3xl font-serif italic text-center mb-4 mt-2" style={{color: accentColor}}>{invitationData.giftTitle || 'Mesa de Regalos'}</h3>
+          <h3 className="text-3xl font-script italic text-center mb-4 mt-2" style={{color: accentColor}}>{invitationData.giftTitle || 'Mesa de Regalos'}</h3>
 
-          <div className="text-center text-[15px] font-serif font-light text-gray-600 space-y-6 leading-8 tracking-[0.04em]">
-            <p><TextWithBreaks text={invitationData.giftMessage || ''} /></p>
-          </div>
+          {giftMessage && (
+            <div className="text-center text-[15px] font-serif font-light text-gray-600 space-y-6 leading-8 tracking-[0.04em]">
+              <p><TextWithBreaks text={giftMessage} /></p>
+            </div>
+          )}
 
-          <a
-            href={giftRegistryLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-6 w-full inline-flex items-center justify-center bg-[#646f58] text-[#fcfaf2] px-6 py-3 rounded-full text-xs font-semibold tracking-widest shadow-md hover:opacity-90 transition"
-          >
-            IR A LA MESA DE REGALOS
-          </a>
+          {giftRegistryLink && (
+            <a
+              href={giftRegistryLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 w-full inline-flex items-center justify-center min-h-11 px-6 py-3 rounded-full text-xs font-semibold tracking-widest shadow-md hover:opacity-90 active:scale-95 transition"
+              style={{ backgroundColor: accentColor, color: buttonTextColor }}
+            >
+              IR A LA MESA DE REGALOS
+            </a>
+          )}
         </div>
       </section>
-
-
+      )}
 
       <Lightbox
         isOpen={lightboxOpen}
@@ -421,10 +418,10 @@ export default function GardenWeddingTemplate({ template, data, invitationId, on
                 >
                   <Calendar className="w-5 h-5" />
                 </div>
-                <p className="text-[10px] tracking-[0.35em] uppercase font-serif mb-2" style={{ color: accentColor }}>
+                <p className="text-xs tracking-[0.35em] uppercase font-serif mb-2" style={{ color: accentColor }}>
                   Acompáñanos
                 </p>
-                <h3 className="text-3xl font-serif italic mb-3" style={{ color: accentColor }}>
+                <h3 className="text-3xl font-script italic mb-3" style={{ color: accentColor }}>
                   Agendar Nuestra Boda
                 </h3>
                 <p className="text-xs uppercase tracking-widest text-stone-600 mb-8 max-w-xs leading-relaxed font-light">

@@ -47,12 +47,12 @@ export default function ListEditor<T>({
       <div className="space-y-4">
         {items.map((item, index) => (
           <div key={index} className="p-4 border rounded-lg bg-gray-50 relative shadow-sm">
-            <button onClick={() => handleRemoveItem(index)} className="absolute top-3 right-3 text-red-500 hover:text-red-700 font-bold text-xl">&times;</button>
+            <button type="button" onClick={() => handleRemoveItem(index)} aria-label="Eliminar elemento" title="Eliminar elemento" className="absolute top-2 right-2 p-2 leading-none rounded-lg text-red-500 hover:text-red-700 hover:bg-red-50 font-bold text-xl">&times;</button>
             {renderItem(item, index, handleItemChange)}
           </div>
         ))}
       </div>
-      <button onClick={handleAddItem} className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition-colors">{addItemText}</button>
+      <button type="button" onClick={handleAddItem} className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition-colors">{addItemText}</button>
     </div>
   );
 }

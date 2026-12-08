@@ -13,13 +13,13 @@ export default function FuturePlansSection({ data, onFieldChange }: FuturePlansS
   return (
     <div className="p-6 space-y-4">
       <TextInput
-        label="Título de la Sección"
+        label="Título de la sección"
         value={data.futurePlansTitle || ''}
         onChange={(value) => onFieldChange('futurePlansTitle', value)}
-        placeholder="Planes Futuros"
+        placeholder="Planes futuros"
       />
       <TextareaInput
-        label="Descripción de Planes Futuros"
+        label="Descripción de planes futuros"
         value={data.futurePlans || ''}
         onChange={(value) => onFieldChange('futurePlans', value)}
         placeholder="Después de la graduación, planeo..."

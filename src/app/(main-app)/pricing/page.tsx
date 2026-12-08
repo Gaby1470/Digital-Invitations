@@ -1,6 +1,6 @@
 import { ArrowRight, Check, MessageCircle, Sparkles } from 'lucide-react';
 
-const whatsappNumber = '528441207267';
+import { whatsappLink } from '@/lib/contact';
 
 const tiers = [
   {
@@ -36,9 +36,6 @@ const tiers = [
   },
 ];
 
-function whatsappLink(message: string) {
-  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
-}
 
 export default function PricingPage() {
   return (

@@ -8,6 +8,9 @@ import Image from 'next/image';
 import { RsvpTrigger } from "./shared/RsvpTrigger";
 import { AddToCalendar } from './shared/AddToCalendar';
 import { getCalendarEventFromData } from '@/lib/calendar';
+import { formatEventDate, formatEventTime } from '@/lib/format';
+import { getVenueMap } from '@/lib/links';
+import { getFocalPoint } from '@/lib/focal';
 
 // Soft, elegant fade-in animation suitable for a princess theme
 function GentleFadeIn({ children, delay = 0, direction = "up" }: { children: React.ReactNode, delay?: number, direction?: "up" | "none" }) {
@@ -88,6 +91,14 @@ export default function PrincessBirthdayTemplate({ template, data, onRsvpClick }
     cardBg: 'rgba(255, 255, 255, 0.65)', 
   };
 
+  const eventWeekday = formatEventDate(invitationData.event_date, { weekday: 'long' });
+  const eventDayMonth = formatEventDate(invitationData.event_date, { month: 'long', day: 'numeric' });
+  const eventTimeRange =
+    invitationData.startTime && invitationData.endTime
+      ? `${invitationData.startTime} - ${invitationData.endTime}`
+      : invitationData.time || formatEventTime(invitationData.event_date);
+  const venueMap = getVenueMap({ address: invitationData.location });
+
   return (
     <div className={`w-full min-h-screen overflow-x-hidden relative pb-48 ${font}`} style={{ backgroundColor: theme.bg }}>
 
@@ -107,8 +118,9 @@ export default function PrincessBirthdayTemplate({ template, data, onRsvpClick }
         <div className="w-full max-w-[450px] h-[450px] relative">
           <Image 
             src="/castillo.png" 
-            alt="Royal Castle" 
+            alt="Castillo" 
             fill
+            sizes="450px"
             className="object-contain opacity-80 drop-shadow-2xl" 
           />
         </div>
@@ -120,8 +132,10 @@ export default function PrincessBirthdayTemplate({ template, data, onRsvpClick }
           <div className="w-full max-w-xs h-24 relative">
             <Image 
               src="/pink-bow.png" 
-              alt="Decorative Bow" 
+              alt="Moño decorativo" 
               fill
+              priority
+              sizes="320px"
               className="object-contain drop-shadow-md" 
             />
           </div>
@@ -134,16 +148,16 @@ export default function PrincessBirthdayTemplate({ template, data, onRsvpClick }
         {/* Header Strings */}
         <GentleFadeIn delay={0.2}>
           <div className="mb-8 flex flex-col items-center w-full">
-            <p className="text-[1.75rem] italic tracking-wider mb-1" style={{ color: theme.textPrimary, fontFamily: "'Dancing Script', cursive" }}>
-              {invitationData.age ? `Acompañanos a celebrar los ${invitationData.age} años de la` : "Había una vez..."}
+            <p className="text-[1.75rem] font-script italic tracking-wider mb-1" style={{ color: theme.textPrimary }}>
+              {invitationData.age ? `Acompáñanos a celebrar los ${invitationData.age} años de la` : "Había una vez..."}
             </p>
             <h2 className="text-4xl sm:text-5xl font-light tracking-[0.2em] uppercase" style={{ color: theme.textGold }}>
               Princesa
             </h2>
-            <p className="mt-5 text-[10px] sm:text-xs tracking-[0.25em] uppercase font-semibold" style={{ color: theme.textDark }}>
-              Sera una fiesta real llena de magia y diversión!
+            <p className="mt-5 text-xs tracking-[0.25em] uppercase font-semibold" style={{ color: theme.textDark }}>
+              ¡Será una fiesta real llena de magia y diversión!
             </p>
-            <h1 className="text-5xl sm:text-6xl mt-2 italic drop-shadow-sm" style={{ color: theme.textPrimary, fontFamily: "'Dancing Script', cursive" }}>
+            <h1 className="text-5xl sm:text-6xl mt-2 font-script italic drop-shadow-sm" style={{ color: theme.textPrimary }}>
               {invitationData.heroNames ? `Cumpleaños de ${invitationData.heroNames}` : "Cumpleaños de Olivia"}
             </h1>
           </div>
@@ -155,7 +169,7 @@ export default function PrincessBirthdayTemplate({ template, data, onRsvpClick }
 
             {/* The Floating Name Badge */}
             <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-20 bg-white/95 backdrop-blur-md px-6 py-1.5 rounded-full border border-[#E6D089] shadow-md">
-              <span className="text-lg tracking-wide" style={{ color: theme.textDark, fontFamily: "'Dancing Script', cursive" }}>
+              <span className="text-lg font-script tracking-wide" style={{ color: theme.textDark }}>
                 {invitationData.heroNames || "Olivia"}
               </span>
             </div>
@@ -166,14 +180,15 @@ export default function PrincessBirthdayTemplate({ template, data, onRsvpClick }
                 {invitationData.photoUrl ? (
                   <Image 
                     src={invitationData.photoUrl} 
-                    alt={invitationData.heroNames || "Royal Portrait"}
+                    alt={invitationData.heroNames || "Retrato de la cumpleañera"}
                     fill
-                    className="object-cover" 
+                    sizes="208px"
+                    priority
+                    className="object-cover"
+                    style={{ objectPosition: getFocalPoint(invitationData) }}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-[#FCF1F1]">
-                    <span className="text-[#C28B96] font-medium text-xs tracking-widest uppercase text-center px-4">Royal Portrait</span>
-                  </div>
+                  <div className="w-full h-full bg-[#FCF1F1]" />
                 )}
               </div>
             </div>
@@ -188,46 +203,64 @@ export default function PrincessBirthdayTemplate({ template, data, onRsvpClick }
               <div className="flex flex-col gap-5 text-center">
 
                 {/* Date & Time block */}
+                {(eventDayMonth || eventTimeRange) && (
                 <div>
-                  <p className="text-sm uppercase tracking-[0.2em] mb-1.5 font-medium" style={{ color: theme.textGold }}>
-                    {invitationData.event_date ? new Date(invitationData.event_date).toLocaleDateString('es-MX', { weekday: 'long' }) : "Sábado"}
-                  </p>
-                  <p className="text-3xl font-light tracking-widest mb-2" style={{ color: theme.textDark }}>
-                    {invitationData.event_date ? new Date(invitationData.event_date).toLocaleDateString('es-MX', { month: 'long', day: 'numeric' }) : "15 de Agosto"}
-                  </p>
-                  <p className="text-sm font-medium tracking-[0.15em]" style={{ color: theme.textGold }}>
-                    {invitationData.startTime && invitationData.endTime ? `${invitationData.startTime} - ${invitationData.endTime}` : (invitationData.time || "12:00 PM - 2:00 PM")}
-                  </p>
-                  <div className="mt-4 flex justify-center">
-                    <AddToCalendar
-                      event={getCalendarEventFromData(invitationData)}
-                      primaryColor={theme.textGold}
-                      textColor="#ffffff"
-                      variant="pill"
-                    />
-                  </div>
+                  {eventWeekday && (
+                    <p className="text-sm uppercase tracking-[0.2em] mb-1.5 font-medium" style={{ color: theme.textGold }}>
+                      {eventWeekday}
+                    </p>
+                  )}
+                  {eventDayMonth && (
+                    <p className="text-3xl font-script font-light tracking-widest mb-2" style={{ color: theme.textDark }}>
+                      {eventDayMonth}
+                    </p>
+                  )}
+                  {eventTimeRange && (
+                    <p className="text-sm font-medium tracking-[0.15em]" style={{ color: theme.textGold }}>
+                      {eventTimeRange}
+                    </p>
+                  )}
+                  {eventDayMonth && (
+                    <div className="mt-4 flex justify-center">
+                      <AddToCalendar
+                        event={getCalendarEventFromData(invitationData)}
+                        primaryColor={theme.textGold}
+                        textColor="#ffffff"
+                        variant="pill"
+                      />
+                    </div>
+                  )}
                 </div>
+                )}
 
-                <div className="w-12 h-[1px] bg-gradient-to-r from-transparent via-[#C28B96] to-transparent mx-auto opacity-40" />
+                {(eventDayMonth || eventTimeRange) && (venueMap.address || venueMap.openUrl) && (
+                  <div className="w-12 h-[1px] bg-gradient-to-r from-transparent via-[#C28B96] to-transparent mx-auto opacity-40" />
+                )}
 
                 {/* Location with Action Button */}
+                {(venueMap.address || venueMap.openUrl) && (
                 <div className="flex flex-col items-center">
-                  <p className="text-[11px] uppercase tracking-[0.25em] mb-2 font-semibold" style={{ color: theme.textGold }}>
+                  <p className="text-xs uppercase tracking-[0.25em] mb-2 font-semibold" style={{ color: theme.textGold }}>
                     Ubicación de la Fiesta
                   </p>
-                  <p className="text-xl font-light leading-relaxed px-2 tracking-wide mb-4" style={{ color: theme.textDark }}>
-                    {invitationData.location || "Residencia Aguacaliente, 876 Calle Ln"}
-                  </p>
-                  <a 
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(invitationData.location || "Residencia Aguacaliente, 876 Calle Ln")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 py-2 px-6 rounded-full border border-white/60 bg-white/40 text-xs uppercase tracking-widest font-medium shadow-sm transition-all hover:bg-white/60"
-                    style={{ color: theme.textDark }}
-                  >
-                    <span>📍</span> Cómo Llegar
-                  </a>
+                  {venueMap.address && (
+                    <p className="text-xl font-light leading-relaxed px-2 tracking-wide mb-4" style={{ color: theme.textDark }}>
+                      {venueMap.address}
+                    </p>
+                  )}
+                  {venueMap.openUrl && (
+                    <a 
+                      href={venueMap.openUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 min-h-11 py-3 px-6 rounded-full border border-white/60 bg-white/40 text-xs uppercase tracking-widest font-medium shadow-sm transition-all hover:bg-white/60 active:scale-95"
+                      style={{ color: theme.textDark }}
+                    >
+                      <span>📍</span> Cómo Llegar
+                    </a>
+                  )}
                 </div>
+                )}
 
               </div>
             </div>

@@ -19,7 +19,7 @@ export default function GiftSection({ data, onFieldChange }: GiftSectionProps) {
       <div className="space-y-2">
         <TextInput
           label="Título de la sección de regalos"
-          placeholder="p. ej., Mesa de Regalos"
+          placeholder="p. ej., Mesa de regalos"
           value={data.giftTitle}
           onChange={(val) => onFieldChange('giftTitle', val)}
         />
@@ -39,8 +39,8 @@ export default function GiftSection({ data, onFieldChange }: GiftSectionProps) {
           value={data.giftRegistryUrl}
           onChange={(val) => onFieldChange('giftRegistryUrl', val)}
         />
-        <p className="text-[10px] text-slate-400 italic">
-          Provide a link to your external gift registry (e.g., Amazon, Zola, etc.).
+        <p className="text-xs text-slate-500 italic">
+          Agrega el enlace de tu mesa de regalos externa (p. ej., Amazon, Liverpool, etc.).
         </p>
       </div>
     </div>

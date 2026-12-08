@@ -5,9 +5,12 @@ import { useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import TemplateRenderer from '@/components/TemplateRenderer';
 import { templateConfig } from '@/lib/templateConfig';
+import { APP_URL } from '@/lib/seo';
 import { EditorData } from '@/lib/custom_types';
 import Modal from '@/components/editor/shared/Modal';
 import { CheckCircle, Loader, Send } from 'lucide-react';
+import FloatingRsvpButton from '@/components/rsvp/shared/FloatingRsvpButton';
+import RsvpSuccessActions from '@/components/rsvp/shared/RsvpSuccessActions';
 
 interface Invitation {
   id: string;
@@ -48,7 +51,7 @@ async function submitGeneralRsvp(submission: RsvpSubmission & { invitationId: st
     return res.json();
 }
 
-function GeneralRsvpForm({ invitationId, onClose }: { invitationId: string, onClose: () => void }) {
+function GeneralRsvpForm({ invitationId, onClose, accentColor, data, shareUrl }: { invitationId: string, onClose: () => void, accentColor: string, data: EditorData, shareUrl: string }) {
     const queryClient = useQueryClient();
     const [willAttend, setWillAttend] = useState<boolean | null>(null);
     const [guestName, setGuestName] = useState('');
@@ -59,7 +62,6 @@ function GeneralRsvpForm({ invitationId, onClose }: { invitationId: string, onCl
         mutationFn: (submission: RsvpSubmission & { invitationId: string }) => submitGeneralRsvp(submission),
         onSuccess: () => {
             setIsSubmitted(true);
-            toast.success("Thank you for your response!");
             queryClient.invalidateQueries({ queryKey: ['guestParties', invitationId] });
         },
         onError: (err: Error) => {
@@ -76,11 +78,14 @@ function GeneralRsvpForm({ invitationId, onClose }: { invitationId: string, onCl
 
     if (isSubmitted) {
         return (
-            <div className="text-center p-8 bg-green-50 rounded-xl">
-                <CheckCircle className="mx-auto text-green-500 mb-4" size={56} />
-                <h2 className="text-3xl font-bold text-gray-800 mb-2">RSVP Recibido!</h2>
-                <p className="text-gray-600">Se ha guardado tu respuesta</p>
-                <button onClick={onClose} className="mt-8 inline-block px-8 py-3 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition-all">
+            <div className="text-center px-2 py-6">
+                <CheckCircle className="mx-auto mb-4" size={56} style={{ color: accentColor }} />
+                <h2 className="text-2xl font-bold text-gray-800 mb-2">¡Respuesta recibida!</h2>
+                <p className="text-gray-600">
+                    {willAttend ? 'Gracias por confirmar. ¡Te esperamos!' : 'Gracias por avisarnos. ¡Te extrañaremos!'}
+                </p>
+                <RsvpSuccessActions data={data} accentColor={accentColor} attending={!!willAttend} shareUrl={shareUrl} />
+                <button onClick={onClose} className="mt-4 inline-flex min-h-11 items-center justify-center px-6 text-sm font-semibold text-gray-500 rounded-full hover:bg-gray-100 transition-all">
                     Cerrar
                 </button>
             </div>
@@ -88,33 +93,34 @@ function GeneralRsvpForm({ invitationId, onClose }: { invitationId: string, onCl
     }
 
     return (
-        <div className="p-6">
-            <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-900">¿Asistirás?</h1>
-                <p className="text-base text-gray-600 mt-2">Por favor, háznoslo saber si puedes asistir.</p>
+        <div>
+            <div className="text-center mb-6">
+                <h1 className="text-2xl font-bold text-gray-900">¿Nos acompañas?</h1>
+                <p className="text-base text-gray-600 mt-2">Por favor, déjanos saber si podrás asistir.</p>
             </div>
             
-            <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="grid grid-cols-2 gap-4">
-                    <button type="button" onClick={() => setWillAttend(true)} className={`py-4 rounded-lg font-semibold border-2 transition-all ${willAttend === true ? 'bg-green-600 text-white border-green-700 scale-105' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200'}`}>
+            <form onSubmit={handleSubmit} className="space-y-5">
+                <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="¿Asistirás?">
+                    <button type="button" role="radio" aria-checked={willAttend === true} onClick={() => setWillAttend(true)} className={`min-h-14 px-3 py-3 rounded-xl font-semibold border-2 transition-all active:scale-95 ${willAttend === true ? 'text-white' : 'bg-gray-50 text-gray-700 border-gray-200'}`} style={willAttend === true ? { backgroundColor: accentColor, borderColor: accentColor } : undefined}>
                         ¡Sí, asistiré!
                     </button>
-                    <button type="button" onClick={() => setWillAttend(false)} className={`py-4 rounded-lg font-semibold border-2 transition-all ${willAttend === false ? 'bg-red-600 text-white border-red-700 scale-105' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200'}`}>
-                        Lo siento, no puedo asistir
+                    <button type="button" role="radio" aria-checked={willAttend === false} onClick={() => setWillAttend(false)} className={`min-h-14 px-3 py-3 rounded-xl font-semibold border-2 transition-all active:scale-95 ${willAttend === false ? 'bg-gray-800 text-white border-gray-800' : 'bg-gray-50 text-gray-700 border-gray-200'}`}>
+                        No podré asistir
                     </button>
                 </div>
 
                 {willAttend && (
-                    <div className="pt-4 border-t">
+                    <div className="pt-4 border-t border-gray-200">
                         <label htmlFor="guest_name" className="block text-sm font-semibold text-gray-600 mb-1">Tu Nombre</label>
                         <input
                             id="guest_name"
                             type="text"
                             value={guestName}
                             onChange={(e) => setGuestName(e.target.value)}
-                            placeholder="Nombre Completo"
+                            placeholder="Nombre completo"
+                            autoComplete="name"
                             required
-                            className="w-full px-4 py-2 text-base bg-gray-50 rounded-lg border border-gray-300 shadow-inner focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+                            className="w-full min-h-12 px-4 py-2 text-base bg-gray-50 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400 transition"
                         />
                     </div>
                 )}
@@ -126,13 +132,13 @@ function GeneralRsvpForm({ invitationId, onClose }: { invitationId: string, onCl
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         rows={3}
-                        className="w-full px-4 py-2 text-base bg-gray-50 rounded-lg border border-gray-300 shadow-inner focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
-                        placeholder="p. ej., buenos deseos..."
+                        className="w-full px-4 py-2 text-base bg-gray-50 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400 transition"
+                        placeholder="Buenos deseos, alergias, etc."
                     ></textarea>
                 </div>
 
-                <button type="submit" disabled={rsvpMutation.isPending || willAttend === null} className="w-full flex items-center justify-center px-6 py-4 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 disabled:bg-indigo-400 transition-all text-lg shadow-md">
-                    {rsvpMutation.isPending ? <><Loader className="animate-spin mr-2"/> Submitting...</> : <><Send className="mr-2"/> Submit RSVP</>}
+                <button type="submit" disabled={rsvpMutation.isPending || willAttend === null} className="w-full min-h-14 flex items-center justify-center px-6 py-3 text-white rounded-full font-semibold disabled:opacity-50 transition-all text-lg shadow-md active:scale-95" style={{ backgroundColor: accentColor }}>
+                    {rsvpMutation.isPending ? <><Loader className="animate-spin mr-2"/> Enviando...</> : <><Send className="mr-2"/> Enviar respuesta</>}
                 </button>
             </form>
         </div>
@@ -152,12 +158,15 @@ export default function InviteClientPage({ invitation }: { invitation: Invitatio
   }, []);
 
   const template = templateConfig[invitation.template];
+  const primaryColor = invitation.data?.primaryColor ?? template?.defaultData?.primaryColor;
+  const accentColor = typeof primaryColor === 'string' && primaryColor ? primaryColor : '#4f46e5';
+  const shareUrl = `${APP_URL}/${invitation.slug ?? ''}`;
 
   if (!template) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100">
         <h1 className="text-4xl font-bold mb-4">Error</h1>
-        <p className="text-gray-600">Could not load the invitation template.</p>
+        <p className="text-gray-600">No se pudo cargar la invitación.</p>
       </div>
     );
   }
@@ -172,8 +181,9 @@ export default function InviteClientPage({ invitation }: { invitation: Invitatio
         onRsvpClick={() => setIsModalOpen(true)}
         envelope
       />
+      <FloatingRsvpButton onClick={() => setIsModalOpen(true)} color={accentColor} hidden={isModalOpen} />
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title=" ">
-        <GeneralRsvpForm invitationId={invitation.id} onClose={() => setIsModalOpen(false)} />
+        <GeneralRsvpForm invitationId={invitation.id} onClose={() => setIsModalOpen(false)} accentColor={accentColor} data={invitation.data} shareUrl={shareUrl} />
       </Modal>
     </>
   );

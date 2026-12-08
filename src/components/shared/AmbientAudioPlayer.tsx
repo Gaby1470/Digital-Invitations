@@ -98,7 +98,7 @@ export function AmbientAudioPlayer({
         return 'top-5 left-5 sm:top-6 sm:left-6 flex-row-reverse';
       case 'bottom-right':
       default:
-        return 'bottom-5 right-5 sm:bottom-6 sm:right-6 flex-row';
+        return 'bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 sm:right-6 flex-row';
     }
   };
 

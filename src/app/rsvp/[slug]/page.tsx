@@ -10,6 +10,9 @@ import { EditorData } from '@/lib/custom_types';
 import Modal from '@/components/editor/shared/Modal';
 import { CheckCircle, Loader, AlertTriangle, Users, Edit3, Send } from 'lucide-react';
 import CustomSelect from '@/components/rsvp/shared/CustomSelect';
+import FloatingRsvpButton from '@/components/rsvp/shared/FloatingRsvpButton';
+import RsvpSuccessActions from '@/components/rsvp/shared/RsvpSuccessActions';
+import { APP_URL } from '@/lib/seo';
 
 
 // --- Type Definitions ---
@@ -30,6 +33,7 @@ type InvitationDetails = {
     id: string;
     template: string;
     data: EditorData;
+    slug?: string | null;
 };
 
 type RsvpSubmission = {
@@ -73,7 +77,7 @@ async function submitRsvp(slug: string, submission: RsvpSubmission): Promise<Rsv
 
 // --- RsvpForm Component ---
 
-const RsvpForm = ({ slug, party, setIsModalOpen }: { slug: string, party: PartyDetails, setIsModalOpen: (isOpen: boolean) => void }) => {
+const RsvpForm = ({ slug, party, setIsModalOpen, invitationData, accentColor, shareUrl }: { slug: string, party: PartyDetails, setIsModalOpen: (isOpen: boolean) => void, invitationData?: EditorData, accentColor: string, shareUrl?: string }) => {
   const queryClient = useQueryClient();
   const [attendingCount, setAttendingCount] = useState(0);
   const [guestNames, setGuestNames] = useState<string[]>([]);
@@ -95,7 +99,7 @@ const RsvpForm = ({ slug, party, setIsModalOpen }: { slug: string, party: PartyD
       mutationFn: (submission: RsvpSubmission) => submitRsvp(slug, submission),
       onSuccess: (data) => {
           setIsSubmitted(true);
-          toast.success("RSVP Submitted Successfully!");
+          toast.success("¡Respuesta enviada!");
           
           queryClient.setQueryData(['partyDetails', slug], (oldData: PartyDetails | undefined) => {
               if (!oldData) return;
@@ -158,10 +162,13 @@ const RsvpForm = ({ slug, party, setIsModalOpen }: { slug: string, party: PartyD
   if (isSubmitted || (party?.rsvp && !isEditing)) {
       const finalAttendingCount = isSubmitted ? attendingCount : party?.rsvp?.attending_count ?? 0;
       return (
-          <div className="text-center p-8 bg-green-50 rounded-xl">
-              <CheckCircle className="mx-auto text-green-500 mb-4" size={56} />
+          <div className="text-center px-2 py-6">
+              <CheckCircle className="mx-auto mb-4" size={56} style={{ color: accentColor }} />
               <h2 className="text-3xl font-bold text-gray-800 mb-2">¡Gracias!</h2>
               <p className="text-gray-600">Tu respuesta para <span className="font-bold">{finalAttendingCount} invitado(s)</span> ha sido registrada.</p>
+              {invitationData && (
+                  <RsvpSuccessActions data={invitationData} accentColor={accentColor} attending={finalAttendingCount > 0} shareUrl={shareUrl} />
+              )}
               {!isSubmitted && (
                   <button 
                       onClick={() => setIsEditing(true)}
@@ -186,7 +193,7 @@ const RsvpForm = ({ slug, party, setIsModalOpen }: { slug: string, party: PartyD
               <h1 className="text-2xl font-bold text-gray-900">
                   {party?.rsvp ? 'Actualizar tu asistencia' : 'Confirma tu asistencia'}
               </h1>
-              <p className="text-base text-gray-600 mt-2">Hola, <span className="font-bold">{party?.party_name}</span>! Tienes <span className="font-bold text-indigo-600">{party?.allocated_seats}</span> asiento(s) reservados.</p>
+              <p className="text-base text-gray-600 mt-2">¡Hola, <span className="font-bold">{party?.party_name}</span>! Tienes <span className="font-bold text-indigo-600">{party?.allocated_seats}</span> asiento(s) reservados.</p>
           </div>
           
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -295,6 +302,9 @@ export default function RsvpPage() {
   }
 
   const templateConf = invitation ? templateConfig[invitation.template] : null;
+  const rawColor = invitation?.data?.primaryColor ?? templateConf?.defaultData?.primaryColor;
+  const accentColor = typeof rawColor === 'string' && rawColor ? rawColor : '#4f46e5';
+  const shareUrl = invitation?.slug ? `${APP_URL}/${invitation.slug}` : undefined;
 
   if (!invitation || !templateConf || !party) {
     return (
@@ -317,9 +327,10 @@ export default function RsvpPage() {
         invitationId={invitation.id}
         onRsvpClick={() => setIsModalOpen(true)}
       />
+      <FloatingRsvpButton onClick={() => setIsModalOpen(true)} color={accentColor} hidden={isModalOpen} label={party.rsvp ? 'Ver mi respuesta' : 'Confirmar asistencia'} />
 
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title=" ">
-        <RsvpForm slug={slug} party={party} setIsModalOpen={setIsModalOpen} />
+        <RsvpForm slug={slug} party={party} setIsModalOpen={setIsModalOpen} invitationData={invitation.data} accentColor={accentColor} shareUrl={shareUrl} />
       </Modal>
     </div>
   );

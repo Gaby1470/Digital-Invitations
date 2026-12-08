@@ -60,7 +60,7 @@ export default function Home() {
                     <span className="text-3xl">💍</span>
                   </div>
                   <div className="space-y-3">
-                    <h3 className="text-3xl font-serif text-gray-900 dark:text-white">Sarah & James</h3>
+                    <h3 className="text-3xl font-script text-gray-900 dark:text-white">Sarah & James</h3>
                     <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">Are getting married</p>
                   </div>
                   <div className="w-full h-px bg-gradient-to-r from-transparent via-gray-300 to-transparent dark:via-gray-700 my-4"></div>

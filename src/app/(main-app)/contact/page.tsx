@@ -7,6 +7,15 @@ import {
   SparklesIcon,
   CheckCircleIcon
 } from '@heroicons/react/24/outline';
+import { MessageCircle } from 'lucide-react';
+import { SUPPORT_EMAIL, WHATSAPP_DISPLAY, whatsappLink } from '@/lib/contact';
+
+const SUBJECT_LABELS: Record<string, string> = {
+  'General Inquiry': 'Consulta general',
+  'Technical Support': 'Soporte técnico',
+  'Billing Question': 'Pregunta de facturación',
+  'Bespoke Design Inquiry': 'Diseño personalizado',
+};
 
 export default function ContactPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -43,11 +52,18 @@ export default function ContactPage() {
       setFormData({ name: '', email: '', subject: 'General Inquiry', message: '' });
     } catch (error) {
       console.error('Error submitting form:', error);
-      alert('There was an error sending your message. Please try again later.');
+      alert('No pudimos enviar tu mensaje. Inténtalo más tarde o escríbenos por WhatsApp.');
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  // Carries over whatever the visitor already typed so they don't have to write it twice
+  const whatsappMessage = [
+    `Hola, soy ${formData.name.trim() || 'un cliente'}.`,
+    `Asunto: ${SUBJECT_LABELS[formData.subject] ?? formData.subject}.`,
+    formData.message.trim(),
+  ].filter(Boolean).join('\n');
 
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-gray-950 transition-colors duration-500 relative overflow-hidden">
@@ -64,7 +80,7 @@ export default function ContactPage() {
               Contáctanos <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-pink-500">Te ayudamos</span>
             </h1>
             <p className="text-lg md:text-xl text-gray-600 dark:text-gray-400">
-              Ya sea que necesites ayuda, tengas preguntas o quieras compartir tu experiencia, estamos aquí para escucharte. Completa el formulario a continuación o contáctanos directamente por correo electrónico. ¡Esperamos saber de ti!
+              Ya sea que necesites ayuda, tengas preguntas o quieras compartir tu experiencia, estamos aquí para escucharte. Completa el formulario a continuación o escríbenos directamente por correo electrónico o WhatsApp. ¡Esperamos saber de ti!
             </p>
           </div>
 
@@ -80,7 +96,23 @@ export default function ContactPage() {
                     <EnvelopeIcon className="w-6 h-6 text-indigo-500 shrink-0 mt-1" />
                     <div>
                       <p className="font-medium text-gray-900 dark:text-white">Correo Electrónico</p>
-                      <a href="mailto:tap2invite@gmail.com" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">tap2invite@gmail.com</a>
+                      <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">{SUPPORT_EMAIL}</a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-4 text-gray-600 dark:text-gray-400">
+                    <MessageCircle className="w-6 h-6 text-[#25D366] shrink-0 mt-1" />
+                    <div>
+                      <p className="font-medium text-gray-900 dark:text-white">WhatsApp</p>
+                      <a
+                        href={whatsappLink('Hola, tengo una pregunta sobre sus invitaciones digitales.')}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-[#128C7E] dark:hover:text-[#25D366] transition-colors"
+                      >
+                        {WHATSAPP_DISPLAY}
+                      </a>
+                      <p className="text-sm">La forma más rápida de recibir respuesta.</p>
                     </div>
                   </div>
                   
@@ -208,6 +240,25 @@ export default function ContactPage() {
                         'Enviar Mensaje'
                       )}
                     </button>
+
+                    <div className="flex items-center gap-4 text-sm text-gray-400" aria-hidden>
+                      <span className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
+                      o
+                      <span className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
+                    </div>
+
+                    <a
+                      href={whatsappLink(whatsappMessage)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full h-14 rounded-xl bg-[#25D366] text-white font-bold text-lg hover:bg-[#1ebe5b] shadow-lg shadow-green-500/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+                    >
+                      <MessageCircle className="w-6 h-6" />
+                      Enviar por WhatsApp
+                    </a>
+                    <p className="-mt-3 text-center text-xs text-gray-500 dark:text-gray-400">
+                      Abre WhatsApp con tu mensaje listo para enviar. No necesitas correo electrónico.
+                    </p>
                   </form>
                 )}
               </div>

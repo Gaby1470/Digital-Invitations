@@ -1,3 +1,4 @@
+import { finalizeSlug, getSlugProblem } from '@/lib/slug';
 // src/app/api/admin/invitations/route.ts
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
@@ -126,20 +127,10 @@ export async function POST(request: Request) {
   }
 
   let sanitizedSlug = '';
-  const RESERVED_SLUGS = [
-    'contact', 'dashboard', 'how-it-works', 'pricing', 'templates', 'editor',
-    'api', 'auth', 'rsvp', 'invite', 'print', 'sitemap.xml', 'viewer', 'public',
-    '_next', 'favicon.ico', 'sw.js', 'admin'
-  ];
-
   if (slug) {
-    sanitizedSlug = slug
-      .toLowerCase()
-      .replace(/\s+/g, '-')
-      .replace(/[^a-z0-9-]/g, '')
-      .slice(0, 50);
+    sanitizedSlug = finalizeSlug(slug);
 
-    if (RESERVED_SLUGS.includes(sanitizedSlug)) {
+    if (getSlugProblem(sanitizedSlug) === 'reserved') {
       return NextResponse.json({ error: 'Este es un enlace reservado y no se puede usar.' }, { status: 409 });
     }
 

@@ -25,10 +25,10 @@ export function RsvpTrigger({ primaryColor, textColor, onClick }: RsvpTriggerPro
       </p>
       <button
         onClick={onClick}
-        className="w-full max-w-xs mx-auto px-8 py-4 rounded-lg font-bold text-white uppercase tracking-wider shadow-lg transition-transform hover:scale-105 active:scale-95"
+        className="w-full max-w-xs mx-auto min-h-14 px-8 py-4 rounded-full font-bold text-white uppercase tracking-wider shadow-lg transition-transform hover:scale-105 active:scale-95"
         style={{ backgroundColor: primaryColor || '#4f46e5' }}
       >
-        RSVP
+        Confirmar asistencia
       </button>
     </div>
   );

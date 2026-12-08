@@ -139,7 +139,7 @@ export function AddToCalendar({
 
   // Clases del botón de acuerdo con la variante
   const getButtonStyles = () => {
-    const base = "inline-flex items-center justify-center gap-2.5 transition-all duration-300 font-medium select-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2";
+    const base = "inline-flex min-h-11 items-center justify-center gap-2.5 transition-all duration-300 font-medium select-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2";
     
     switch (variant) {
       case 'glass':
@@ -315,7 +315,7 @@ export function AddToCalendar({
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-sm text-gray-900">Apple Calendar</span>
                           {platform === 'ios' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">
                               <Sparkles className="w-2.5 h-2.5" /> Recomendado
                             </span>
                           )}
@@ -351,7 +351,7 @@ export function AddToCalendar({
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-sm text-gray-900">Google Calendar</span>
                           {platform === 'android' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
                               <Sparkles className="w-2.5 h-2.5" /> Recomendado
                             </span>
                           )}

@@ -1,67 +1,100 @@
 // src/components/editor/shared/ImageUploader.tsx
 "use client";
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { ImagePlus, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase-client';
+import { optimizeImage } from '@/lib/image-optimize';
+
+type UploadPhase = 'idle' | 'optimizing' | 'uploading';
 
 export default function ImageUploader({ onImageUploaded }: { onImageUploaded: (url: string) => void }) {
-  const [uploading, setUploading] = useState(false);
+  const [phase, setPhase] = useState<UploadPhase>('idle');
   const [error, setError] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const supabase = createClient();
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files || e.target.files.length === 0) {
+  const uploadFile = async (original: File) => {
+    if (!original.type.startsWith('image/')) {
+      setError('Elige un archivo de imagen (JPG, PNG, WEBP o HEIC).');
       return;
     }
-
-    const file = e.target.files[0];
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${Math.random()}.${fileExt}`;
-    
     setError('');
-    setUploading(true);
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      setError('You must be logged in to upload images.');
-      setUploading(false);
+      setError('Debes iniciar sesión para subir fotos.');
       return;
     }
 
-    const filePath = `${user.id}/${fileName}`;
+    setPhase('optimizing');
+    const file = await optimizeImage(original);
 
+    setPhase('uploading');
+    const fileExt = file.name.split('.').pop() || 'jpg';
+    const filePath = `${user.id}/${crypto.randomUUID()}.${fileExt}`;
     const { error: uploadError } = await supabase.storage
       .from('invitation-images')
-      .upload(filePath, file);
+      .upload(filePath, file, { contentType: file.type, cacheControl: '31536000' });
 
     if (uploadError) {
-      setError('Failed to upload image. Make sure the invitation-images bucket is public and configured for uploads.');
       console.error(uploadError);
+      setError('No se pudo subir la foto. Revisa tu conexión e intenta de nuevo.');
     } else {
-      const { data: { publicUrl } } = supabase.storage
-        .from('invitation-images')
-        .getPublicUrl(filePath);
-      
+      const { data: { publicUrl } } = supabase.storage.from('invitation-images').getPublicUrl(filePath);
       onImageUploaded(publicUrl);
     }
-
-    setUploading(false);
+    setPhase('idle');
   };
+
+  const busy = phase !== 'idle';
 
   return (
     <div>
-      <p className="text-sm text-gray-600 mb-4">
-        Sube una imagen para tu invitación.
-      </p>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          const file = e.dataTransfer.files?.[0];
+          if (file && !busy) void uploadFile(file);
+        }}
+        className={`flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-10 text-center transition ${
+          isDragging ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300 bg-gray-50 hover:border-gray-400'
+        } disabled:cursor-wait`}
+      >
+        {busy ? (
+          <>
+            <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
+            <span className="text-sm font-medium text-gray-700">
+              {phase === 'optimizing' ? 'Optimizando foto…' : 'Subiendo…'}
+            </span>
+          </>
+        ) : (
+          <>
+            <ImagePlus className="h-8 w-8 text-gray-400" />
+            <span className="text-sm font-semibold text-gray-700">Elige una foto o arrástrala aquí</span>
+            <span className="text-xs text-gray-500">La optimizamos automáticamente para que cargue rápido en celulares.</span>
+          </>
+        )}
+      </button>
       <input
+        ref={inputRef}
         type="file"
         accept="image/*"
-        onChange={handleFileChange}
-        disabled={uploading}
-        className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-colors"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) void uploadFile(file);
+        }}
       />
-      {uploading && <p className="text-sm text-indigo-600 mt-2">Uploading...</p>}
-      {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
+      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
     </div>
   );
 }

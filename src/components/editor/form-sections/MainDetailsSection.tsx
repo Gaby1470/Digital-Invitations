@@ -9,41 +9,49 @@ import DateTimePicker from '../shared/DateTimePicker';
 import TimePicker from '../shared/TimePicker';
 import PortraitImageUploader from '../shared/PortraitImageUploader';
 import HeroImageUploader from '../shared/HeroImageUploader';
+import { isUrl } from '@/lib/links';
+import { getFocalPoint } from '@/lib/focal';
 
 type MainDetailsSectionProps = {
   data: EditorData;
   template: TemplateConfig;
   onFieldChange: (field: string, value: string) => void;
+  onMultipleFieldsChange: (fields: Record<string, string>) => void;
 };
 
-export default function MainDetailsSection({ data, template, onFieldChange }: MainDetailsSectionProps) {
+export default function MainDetailsSection({ data, template, onFieldChange, onMultipleFieldsChange }: MainDetailsSectionProps) {
   const { features: templateFeatures, defaultData } = template;
   const isBabyShower = defaultData.babyName !== undefined;
   const hasMap = templateFeatures.multiEventSchedule;
+  const addressIsLink = isUrl(data.mainVenueAddress);
 
   return (
     <div className="p-8 space-y-6 bg-white">
       {(defaultData.hero_image_url !== undefined || defaultData.family_image_url !== undefined) && (
         <HeroImageUploader
-          label={defaultData.family_image_url ? "Family Image" : "Hero Image"}
+          label={defaultData.family_image_url ? "Foto familiar" : "Foto de portada"}
           value={defaultData.family_image_url ? data.family_image_url : data.hero_image_url}
           onChange={(url) => onFieldChange(defaultData.family_image_url ? 'family_image_url' : 'hero_image_url', url)}
+          focalPoint={getFocalPoint(data)}
+          onFocalPointChange={(value) => onFieldChange('heroFocalPoint', value)}
         />
       )}
 
       {defaultData.photoUrl !== undefined && (
         <PortraitImageUploader
-          label="Portrait Image"
+          label="Foto de retrato"
           value={data.photoUrl}
           onChange={(url) => onFieldChange('photoUrl', url)}
+          focalPoint={getFocalPoint(data)}
+          onFocalPointChange={(value) => onFieldChange('heroFocalPoint', value)}
         />
       )}
 
       {defaultData.heroTitle !== undefined && (
         <div className="space-y-2">
           <TextInput 
-            label="Titulo Principal"
-            placeholder="e.g., Save the Date"
+            label="Título principal"
+            placeholder="p. ej., ¡Reserva la fecha!"
             value={data.heroTitle} 
             onChange={(val) => onFieldChange('heroTitle', val)} 
           />
@@ -54,15 +62,15 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
       <div className="space-y-2">
         {isBabyShower ? (
           <TextInput
-            label="Nombre del Bebe"
+            label="Nombre del bebé"
             placeholder="p. ej., Daniel"
             value={data.babyName}
             onChange={(val) => onFieldChange('babyName', val)}
           />
         ) : (
           <TextInput
-            label="Nombre del Festjado(s)"
-            placeholder="p. ej., Alguien & Alguien"
+            label="Nombre del festejado(s)"
+            placeholder="p. ej., Ana y Carlos"
             value={data.heroNames}
             onChange={(val) => onFieldChange('heroNames', val)}
           />
@@ -72,7 +80,7 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
       {defaultData.eventDescription !== undefined && (
         <div className="space-y-2">
           <TextareaInput
-            label="Descripción del Evento"
+            label="Descripción del evento"
             placeholder="p. ej., Acompáñanos a celebrar..."
             value={data.eventDescription}
             onChange={(val) => onFieldChange('eventDescription', val)}
@@ -83,8 +91,8 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
       {defaultData.heroSubtitle !== undefined && (
         <div className="space-y-2">
           <TextareaInput
-            label="Subtítulo del Hero"
-            placeholder="p. ej., Acompañanos a celebrar la dulce espera de nuestro bebé..."
+            label="Subtítulo de la portada"
+            placeholder="p. ej., Acompáñanos a celebrar la dulce espera de nuestro bebé..."
             value={data.heroSubtitle}
             onChange={(val) => onFieldChange('heroSubtitle', val)}
           />
@@ -94,8 +102,8 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
       {defaultData.parentsNames !== undefined && (
         <div className="space-y-2">
           <TextInput
-            label="Parents' Names"
-            placeholder="e.g., John & Jane Doe"
+            label="Nombres de los papás"
+            placeholder="p. ej., Juan Pérez y María López"
             value={data.parentsNames}
             onChange={(val) => onFieldChange('parentsNames', val)}
           />
@@ -105,8 +113,8 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
       {defaultData.parentsDescription !== undefined && (
         <div className="space-y-2">
           <TextareaInput
-            label="Descripción de los Padres"
-            placeholder="e.g., unas palabras sobre los padres del festejado"
+            label="Descripción de los papás"
+            placeholder="p. ej., unas palabras sobre los papás del festejado"
             value={data.parentsDescription}
             onChange={(val) => onFieldChange('parentsDescription', val)}
           />
@@ -116,7 +124,7 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
       {/* Event Date */}
       <div className="space-y-2">
         <DateTimePicker
-          label="Fecha del Evento"
+          label="Fecha del evento"
           value={data.event_date || ''}
           onChange={(val) => onFieldChange('event_date', val)}
         />
@@ -126,7 +134,7 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
       {defaultData.startTime !== undefined && (
         <div className="space-y-2">
           <TimePicker
-            label="Hora de Inicio"
+            label="Hora de inicio"
             value={data.startTime || ''}
             onChange={(val) => onFieldChange('startTime', val)}
           />
@@ -137,7 +145,7 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
       {defaultData.endTime !== undefined && (
         <div className="space-y-2">
           <TimePicker
-            label="Hora de Finalización"
+            label="Hora de término"
             value={data.endTime || ''}
             onChange={(val) => onFieldChange('endTime', val)}
           />
@@ -148,7 +156,7 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
       {defaultData.rsvpDateText !== undefined && (
         <div className="space-y-2">
           <TextInput
-            label="Fecha RSVP"
+            label="Fecha límite para confirmar asistencia"
             placeholder="p. ej., 15 de julio"
             value={data.rsvpDateText}
             onChange={(val) => onFieldChange('rsvpDateText', val)}
@@ -161,7 +169,7 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
         <div className="space-y-2">
           <TextInput
             label="Ubicación"
-            placeholder="p. ej., Mi Casa  Blvd 123, Ciudad, Estado"
+            placeholder="p. ej., Mi casa, Blvd. 123, Ciudad, Estado"
             value={defaultData.locationName ? data.locationName : data.location}
             onChange={(val) => onFieldChange(defaultData.locationName ? 'locationName' : 'location', val)}
           />
@@ -172,7 +180,7 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
       {defaultData.dateSubtitle !== undefined && (
         <div className="space-y-2">
           <TextInput
-            label="Subtítulo de la Sección de Fecha"
+            label="Subtítulo de la sección de fecha"
             placeholder="p. ej., ¡No podemos esperar a verte!"
             value={data.dateSubtitle}
             onChange={(val) => onFieldChange('dateSubtitle', val)}
@@ -184,7 +192,7 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
       {templateFeatures.futurePlans && (
         <div className="space-y-2">
           <TextInput 
-            label="Grado Académico"
+            label="Grado académico"
             placeholder="p. ej., Licenciatura en Ingeniería Civil"
             value={data.degreeType} 
             onChange={(val) => onFieldChange('degreeType', val)} 
@@ -196,8 +204,8 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
       {defaultData.venue_city !== undefined && (
         <div className="space-y-2">
           <TextInput 
-            label="Ciudad del Evento"
-            placeholder="p. ej., Nueva York, NY"
+            label="Ciudad del evento"
+            placeholder="p. ej., Guadalajara, Jalisco"
             value={data.venue_city} 
             onChange={(val) => onFieldChange('venue_city', val)} 
           />
@@ -210,7 +218,7 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
           {defaultData.locationName !== undefined && (
             <div className='space-y-2'>
               <TextInput 
-                label="Nombre del Lugar"
+                label="Nombre del lugar"
                 placeholder="p. ej., El Gran Salón"
                 value={data.locationName} 
                 onChange={(val) => onFieldChange('locationName', val)} 
@@ -220,13 +228,37 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
 
           <div className='space-y-2'>
             <TextInput 
-              label="Dirección Principal del Lugar"
-              placeholder="https://maps.app.goo.gl/..."
-              value={data.mainVenueAddress} 
+              label="Dirección del lugar"
+              placeholder="p. ej., Av. Reforma 123, Col. Centro, CDMX"
+              value={addressIsLink ? '' : data.mainVenueAddress} 
               onChange={(val) => onFieldChange('mainVenueAddress', val)} 
             />
-            <p className="text-[10px] text-slate-400 italic">
-              Pega aquí tu enlace de Google Maps. Si escribes una dirección, también la convertiremos en enlace de mapa automáticamente.
+            <p className="text-xs text-slate-500">
+              Escribe la dirección completa. Se usa para mostrar el mapa en la invitación.
+            </p>
+            {addressIsLink && (
+              <div className="flex items-start justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <span>Tenías un enlace de Google Maps en la dirección. Muévelo al campo de enlace y escribe la dirección para que el mapa se muestre correctamente.</span>
+                <button
+                  type="button"
+                  onClick={() => onMultipleFieldsChange({ mainVenueMapUrl: data.mainVenueAddress || '', mainVenueAddress: '' })}
+                  className="shrink-0 rounded-md bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
+                >
+                  Mover enlace
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className='space-y-2'>
+            <TextInput 
+              label="Enlace de Google Maps (opcional)"
+              placeholder="https://maps.app.goo.gl/..."
+              value={typeof data.mainVenueMapUrl === 'string' ? data.mainVenueMapUrl : ''} 
+              onChange={(val) => onFieldChange('mainVenueMapUrl', val)} 
+            />
+            <p className="text-xs text-slate-500">
+              Si lo agregas, el botón &quot;Abrir en Maps&quot; llevará a este enlace exacto.
             </p>
           </div>
         </div>
@@ -237,7 +269,7 @@ export default function MainDetailsSection({ data, template, onFieldChange }: Ma
         <div className="space-y-4 pt-4 border-t border-slate-50">
           <div className='space-y-2'>
             <TextareaInput 
-              label="Texto de la Recepción"
+              label="Texto de la recepción"
               placeholder="p. ej., Acompáñanos a celebrar..."
               value={data.receptionText} 
               onChange={(val) => onFieldChange('receptionText', val)} 

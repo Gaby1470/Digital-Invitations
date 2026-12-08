@@ -11,18 +11,13 @@ import { RsvpTrigger } from "./shared/RsvpTrigger";
 import { AddToCalendar } from "./shared/AddToCalendar";
 import { getCalendarEventFromData } from "@/lib/calendar";
 import { Calendar } from "lucide-react";
+import { toExternalUrl, toMapLink, getVenueMap } from "@/lib/links";
+import { getFocalPoint } from "@/lib/focal";
+import { MapEmbed } from "./shared/MapEmbed";
+import { CarouselDots } from "./shared/CarouselDots";
 
 interface ExtendedTimelineItem extends TimelineItem {
   imageSrc?: string;
-}
-
-function normalizeExternalUrl(value?: string): string {
-  if (!value) return '#';
-  const trimmed = value.trim();
-  if (!trimmed) return '#';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (/^www\./i.test(trimmed)) return `https://${trimmed}`;
-  return `https://maps.google.com/maps?q=${encodeURIComponent(trimmed)}`;
 }
 
 function AnimatedSection({
@@ -62,10 +57,14 @@ export default function TimelineTemplate({
 }: TimelineTemplateProps) {
   const { features, defaultData } = template;
   const invitationData = { ...defaultData, ...data };
+  const galleryRef = useRef<HTMLDivElement>(null);
 
-  const mapSrc = invitationData.mainVenueAddress
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(invitationData.mainVenueAddress)}&t=&z=13&ie=UTF8&iwloc=&output=embed`
-    : "";
+  const venueMap = getVenueMap({
+    address: invitationData.mainVenueAddress,
+    mapUrl: invitationData.mainVenueMapUrl,
+    name: invitationData.locationName,
+    city: invitationData.venue_city,
+  });
 
   const dressCode: DressCode | undefined = invitationData.dressCode;
 
@@ -106,7 +105,8 @@ export default function TimelineTemplate({
             priority
             sizes="100vw"
             className="object-cover"
-            alt="Wedding Hero"
+            style={{ objectPosition: getFocalPoint(invitationData) }}
+            alt="Foto de portada de la boda"
           />
           <div className="absolute inset-0 bg-black/35 backdrop-blur-[1px]" />
         </motion.div>
@@ -118,13 +118,13 @@ export default function TimelineTemplate({
             transition={{ duration: 0.8, delay: 0.3 }}
             className="uppercase text-xs mb-5 font-medium tracking-[0.25em] opacity-90"
           >
-            {invitationData.heroTitle || "Save the Date"}
+            {invitationData.heroTitle || "Reserva la Fecha"}
           </motion.p>
           <motion.h1
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.6 }}
-            className="text-4xl sm:text-6xl md:text-8xl font-serif italic tracking-tight px-2 leading-tight"
+            className="text-4xl sm:text-6xl md:text-8xl font-script italic tracking-tight px-2 leading-tight"
           >
             {invitationData.heroNames}
           </motion.h1>
@@ -137,9 +137,9 @@ export default function TimelineTemplate({
             {invitationData.event_date && (
               <Countdown 
                 targetDate={invitationData.event_date}
-                className="flex justify-center gap-4 sm:gap-6"
-                numberClassName="text-3xl sm:text-4xl font-serif text-white"
-                labelClassName="text-[10px] uppercase tracking-widest text-white/70 block mt-0.5"
+                className="flex justify-center gap-3 sm:gap-6"
+                numberClassName="text-3xl sm:text-4xl font-script text-white"
+                labelClassName="text-xs uppercase tracking-wide sm:tracking-widest text-white/70 block mt-0.5"
               />
             )}
           </motion.div>
@@ -158,10 +158,10 @@ export default function TimelineTemplate({
           <div className="max-w-xl mx-auto">
             <AnimatedSection>
               <h2
-                className="text-3xl md:text-5xl font-serif text-center mb-16 italic"
+                className="text-3xl md:text-5xl font-script text-center mb-16 italic"
                 style={{ color: invitationData.textColor }}
               >
-                {invitationData.timelineTitle || "The Celebration"}
+                {invitationData.timelineTitle || "La Celebración"}
               </h2>
             </AnimatedSection>
 
@@ -192,29 +192,29 @@ export default function TimelineTemplate({
                           }}
                         >
                           <span
-                            className="font-mono text-[9px] sm:text-[11px] tracking-widest uppercase mb-1.5 block font-medium"
+                            className="font-mono text-xs tracking-wider sm:tracking-widest uppercase mb-1.5 block font-medium"
                             style={{ color: invitationData.primaryColor }}
                           >
                             {item.time}
                           </span>
                           <h3
-                            className="text-lg sm:text-2xl font-serif mb-1.5"
+                            className="text-xl sm:text-2xl font-script mb-1.5"
                             style={{ color: invitationData.textColor }}
                           >
                             {item.title}
                           </h3>
                           <p
-                            className="font-light text-[10px] sm:text-sm"
+                            className="font-light text-xs sm:text-sm"
                             style={{ color: `${invitationData.textColor}80` }}
                           >
                             {item.location}
                           </p>
-                          {item.mapLink && (
+                          {toMapLink(item.mapLink) && (
                             <a
-                              href={normalizeExternalUrl(item.mapLink)}
+                              href={toMapLink(item.mapLink)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="mt-3 inline-block px-4 py-1.5 rounded-full border text-[10px] font-semibold tracking-wider uppercase transition hover:bg-black/5"
+                              className="mt-3 inline-flex items-center min-h-11 px-4 py-3 rounded-full border text-xs font-semibold tracking-wider uppercase transition hover:bg-black/5 active:scale-95"
                               style={{
                                 borderColor: `${invitationData.primaryColor || invitationData.textColor}30`,
                                 color: invitationData.primaryColor || invitationData.textColor,
@@ -242,6 +242,7 @@ export default function TimelineTemplate({
                               alt={item.title}
                               width={192}
                               height={192}
+                              sizes="(max-width: 640px) 80px, 192px"
                               className="object-contain mx-auto w-20 sm:w-48"
                             />
                         )}
@@ -263,14 +264,14 @@ export default function TimelineTemplate({
         >
           <AnimatedSection>
             <h2
-              className="text-3xl font-serif text-center mb-12 italic"
+              className="text-3xl font-script text-center mb-12 italic"
               style={{ color: invitationData.textColor }}
             >
-              {invitationData.galleryTitle || "Captured Moments"}
+              {invitationData.galleryTitle || "Momentos Capturados"}
             </h2>
           </AnimatedSection>
 
-          <div className="flex gap-5 overflow-x-auto snap-x snap-mandatory px-6 md:px-[20vw] no-scrollbar pb-6 items-center">
+          <div ref={galleryRef} className="flex gap-5 overflow-x-auto snap-x snap-mandatory px-6 md:px-[20vw] no-scrollbar pb-6 items-center">
             {invitationData.galleryImages?.map((src: string, index: number) => (
               <motion.div
                 key={index}
@@ -283,20 +284,27 @@ export default function TimelineTemplate({
                   <div className="relative aspect-[3/4] overflow-hidden rounded-xs bg-stone-50">
                     <Image
                       src={src}
-                      alt="Gallery presentation"
+                      alt={`Foto de la galería ${index + 1}`}
                       fill
+                      sizes="(max-width: 768px) 80vw, 380px"
                       className="object-cover filter contrast-[98%] transition-all duration-500"
                     />
                   </div>
                   <div className="mt-3.5 flex justify-center items-center gap-1 opacity-40">
                     <div className="h-[1px] w-4 bg-stone-400" />
-                    <span className="font-serif italic text-[10px] text-stone-600 tracking-wide">{index + 1}</span>
+                    <span className="font-serif italic text-xs text-stone-600 tracking-wide">{index + 1}</span>
                     <div className="h-[1px] w-4 bg-stone-400" />
                   </div>
                 </div>
               </motion.div>
             ))}
           </div>
+          <CarouselDots
+            containerRef={galleryRef}
+            count={invitationData.galleryImages?.length ?? 0}
+            color={invitationData.primaryColor || invitationData.textColor}
+            className="mt-4"
+          />
         </section>
       )}
 
@@ -305,10 +313,10 @@ export default function TimelineTemplate({
         <section className="pt-16 pb-8 px-6" style={{ backgroundColor: invitationData.backgroundColor || "#fdfdfc" }}>
           <div className="max-w-md mx-auto text-center border-y py-10" style={{ borderColor: `${invitationData.textColor}15` }}>
             <AnimatedSection>
-              <p className="text-[10px] tracking-[0.3em] uppercase font-bold text-stone-400 mb-3 font-sans">
-                Dress Code
+              <p className="text-xs tracking-[0.3em] uppercase font-bold text-stone-400 mb-3 font-sans">
+                Código de Vestimenta
               </p>
-              <h2 className="text-3xl font-serif text-center mb-6 italic" style={{ color: invitationData.textColor }}>
+              <h2 className="text-3xl font-script text-center mb-6 italic" style={{ color: invitationData.textColor }}>
                 Vestimenta
               </h2>
               <div className="w-full px-4">
@@ -329,7 +337,7 @@ export default function TimelineTemplate({
           <section className="py-10 px-6">
             <div className="max-w-md mx-auto">
               <AnimatedSection>
-                <h2 className="text-2xl font-serif text-center mb-8 italic" style={{ color: invitationData.textColor }}>
+                <h2 className="text-2xl font-script text-center mb-8 italic" style={{ color: invitationData.textColor }}>
                   Hospedaje y Recomendaciones
                 </h2>
               </AnimatedSection>
@@ -358,22 +366,22 @@ export default function TimelineTemplate({
                       style={{ borderColor: `${invitationData.textColor}0A` }}
                     >
                       <div>
-                        <h3 className="text-xl font-serif mb-2" style={{ color: invitationData.primaryColor }}>
+                        <h3 className="text-xl font-script mb-2" style={{ color: invitationData.primaryColor }}>
                           {item.name}
                         </h3>
                         <p className="text-xs font-light leading-relaxed mb-4 opacity-80" style={{ color: invitationData.textColor }}>
                           {item.description}
                         </p>
                       </div>
-                      {item.link && (
+                      {toExternalUrl(item.link) && (
                         <a
-                          href={item.link}
+                          href={toExternalUrl(item.link)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[10px] uppercase tracking-widest font-bold border-b pb-0.5 w-fit mx-auto sm:mx-0 transition-opacity hover:opacity-60 py-2 inline-block"
+                          className="text-xs uppercase tracking-widest font-bold border-b w-fit mx-auto sm:mx-0 transition hover:opacity-60 active:scale-95 py-3 min-h-11 inline-flex items-center"
                           style={{ color: invitationData.primaryColor, borderColor: `${invitationData.primaryColor}30` }}
                         >
-                          Visitar Website
+                          Visitar sitio web
                         </a>
                       )}
                     </motion.div>
@@ -385,23 +393,33 @@ export default function TimelineTemplate({
         )}
 
       {/* Map Section */}
-      {mapSrc && (
+      {venueMap.embedSrc && (
         <section className="w-full bg-white border-t border-stone-100 flex flex-col">
           <div className="h-[45vh] w-full min-h-[320px] relative grayscale">
-            <iframe
-              width="100%"
-              height="100%"
-              style={{ border: 0 }}
-              loading="lazy"
-              src={mapSrc}
-            />
+            <MapEmbed src={venueMap.embedSrc} accentColor={invitationData.primaryColor || invitationData.textColor} />
           </div>
           <div className="p-8 bg-stone-50 border-b border-stone-100 text-center">
-            <p className="text-[10px] tracking-[0.2em] uppercase font-bold text-stone-400 mb-2 font-sans">Ubicación</p>
-            {invitationData.locationName && <p className="text-xl font-serif italic mb-2">{invitationData.locationName}</p>}
-            <p className="text-xs tracking-wide text-stone-600 font-sans max-w-xs mx-auto leading-relaxed">
-              {invitationData.mainVenueAddress}
-            </p>
+            <p className="text-xs tracking-[0.2em] uppercase font-bold text-stone-400 mb-2 font-sans">Ubicación</p>
+            {invitationData.locationName && <p className="text-xl font-script italic mb-2">{invitationData.locationName}</p>}
+            {venueMap.address && (
+              <p className="text-xs tracking-wide text-stone-600 font-sans max-w-xs mx-auto leading-relaxed">
+                {venueMap.address}
+              </p>
+            )}
+            {venueMap.openUrl && (
+              <a
+                href={venueMap.openUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-5 inline-flex items-center justify-center min-h-11 px-6 py-3 rounded-full border text-xs font-semibold tracking-wider uppercase transition hover:bg-black/5 active:scale-95"
+                style={{
+                  borderColor: `${invitationData.primaryColor || invitationData.textColor}30`,
+                  color: invitationData.primaryColor || invitationData.textColor,
+                }}
+              >
+                Abrir en Maps
+              </a>
+            )}
           </div>
         </section>
       )}
@@ -427,11 +445,11 @@ export default function TimelineTemplate({
                 >
                   <Calendar className="w-5 h-5" />
                 </div>
-                <p className="text-[10px] tracking-[0.3em] uppercase font-bold text-stone-400 mb-2 font-sans">
+                <p className="text-xs tracking-[0.3em] uppercase font-bold text-stone-400 mb-2 font-sans">
                   Guarda la Fecha
                 </p>
                 <h3 
-                  className="text-2xl md:text-3xl font-serif italic mb-3"
+                  className="text-2xl md:text-3xl font-script italic mb-3"
                   style={{ color: invitationData.textColor }}
                 >
                   Agendar Nuestro Gran Día

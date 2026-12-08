@@ -11,6 +11,9 @@ import { RsvpTrigger } from "./shared/RsvpTrigger";
 import { AddToCalendar } from "./shared/AddToCalendar";
 import { getCalendarEventFromData } from "@/lib/calendar";
 import { Calendar } from "lucide-react";
+import { formatEventDate } from "@/lib/format";
+import { getVenueMap } from "@/lib/links";
+import { MapEmbed } from "./shared/MapEmbed";
 
 function AnimatedSection({
   children,
@@ -58,12 +61,12 @@ export default function WeddingAquarrelTemplate({
     backgroundColor: "#FDFBF7",
     textColor: "#333333",
     primaryColor: "#A39171",
-    heroTitle: "SAVE THE DATE",
+    heroTitle: "RESERVA LA FECHA",
     heroNames: "Mark & Lindsay",
     event_date: "2025-07-21T15:00:00.000Z",
     mainVenueAddress: "Willow Chapel, 93 Street, Toronto, ON",
     locationName: "Willow Chapel",
-    timelineTitle: "Wedding Details",
+    timelineTitle: "Detalles de la Boda",
     guestCount: "2",
     galleryImages: [
         'https://images.unsplash.com/photo-1515934751635-481eff048a19?q=80&w=2070&auto=format&fit=crop',
@@ -72,37 +75,31 @@ export default function WeddingAquarrelTemplate({
     ],
     timelineItems: [
       {
-        title: "The Ceremony",
+        title: "La Ceremonia",
         time: "3:00 PM",
-        location: "Willow Chapel, 93 Street, Toronto, ON",
+        location: "Capilla de los Sauces, Av. de los Sauces 93, Guadalajara, Jal.",
         imageSrc: "/acuarela1.webp",
-        imageAlt: "Watercolor Church Ceremony",
+        imageAlt: "Acuarela de la ceremonia en la iglesia",
       },
       {
-        title: "The Reception",
-        time: "5:00 PM (Cocktails) | 6:30 PM (Dinner)",
-        location: "The Great Hall, 95 Street, Toronto, ON",
+        title: "La Recepción",
+        time: "5:00 PM (Cóctel) | 6:30 PM (Cena)",
+        location: "Gran Salón, Av. de los Sauces 95, Guadalajara, Jal.",
         imageSrc: "/acuarela2.webp",
-        imageAlt: "Watercolor Dinner Reception",
+        imageAlt: "Acuarela de la cena de recepción",
       },
     ] as ExtendedTimelineItem[],
     ...data,
   };
 
-  const mapSrc = `https://maps.google.com/maps?q=${encodeURIComponent(invitationData.mainVenueAddress)}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
+  const venueMap = getVenueMap({
+    address: invitationData.mainVenueAddress,
+    mapUrl: invitationData.mainVenueMapUrl,
+    name: invitationData.locationName,
+    city: invitationData.venue_city,
+  });
 
-  const dateObj = new Date(invitationData.event_date);
-  const getDayWithSuffix = (day: number) => {
-    if (day > 3 && day < 21) return `${day}th`;
-    switch (day % 10) {
-      case 1:  return `${day}st`;
-      case 2:  return `${day}nd`;
-      case 3:  return `${day}rd`;
-      default: return `${day}th`;
-    }
-  };
-  const formattedDate = `${getDayWithSuffix(dateObj.getUTCDate())} ${dateObj.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })}, ${dateObj.getUTCFullYear()}`;
-
+  const formattedDate = formatEventDate(invitationData.event_date, { day: "numeric", month: "long", year: "numeric" });
 
   return (
     <div
@@ -124,7 +121,7 @@ export default function WeddingAquarrelTemplate({
           >
             <Image
               src="/save-date-acuarela.jpg"
-              alt="Save the Date Sketch"
+              alt="Ilustración de reserva la fecha"
               fill
               priority
               sizes="(max-width: 448px) 100vw, 448px"
@@ -145,7 +142,7 @@ export default function WeddingAquarrelTemplate({
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.6 }}
-            className="text-4xl sm:text-5xl md:text-6xl font-serif tracking-widest px-2 uppercase"
+            className="text-4xl sm:text-5xl md:text-6xl font-serif tracking-widest px-2 uppercase break-words max-w-full"
           >
             {invitationData.heroNames}
           </motion.h1>
@@ -156,7 +153,7 @@ export default function WeddingAquarrelTemplate({
             transition={{ duration: 0.9, delay: 0.8 }}
             className="mt-8 text-sm tracking-[0.2em] uppercase leading-loose text-stone-600"
           >
-            <p>{formattedDate}</p>
+            {formattedDate && <p>{formattedDate}</p>}
             <p>{invitationData.locationName}</p>
           </motion.div>
 
@@ -199,15 +196,16 @@ export default function WeddingAquarrelTemplate({
                   <div className="flex-1 w-full text-left">
                     <AnimatedSection delay={index * 0.05}>
                       <div
-                        className={`p-8 rounded-sm bg-[#FDFBF7] shadow-sm border transition-transform duration-300 md:text-left ${
+                        className={`p-8 rounded-sm shadow-sm border transition-transform duration-300 md:text-left ${
                           index % 2 === 0 ? "md:text-left" : "md:text-right"
                         }`}
                         style={{
                           borderColor: `${invitationData.primaryColor}20`,
+                          backgroundColor: invitationData.backgroundColor,
                         }}
                       >
                         <h3
-                          className="text-2xl sm:text-3xl font-serif mb-4 italic"
+                          className="text-2xl sm:text-3xl font-script mb-4 italic"
                           style={{ color: invitationData.textColor }}
                         >
                           {item.title}
@@ -232,8 +230,8 @@ export default function WeddingAquarrelTemplate({
 
                   {/* Timeline Dot */}
                   <div
-                    className="absolute left-0 md:static z-10 w-3 h-3 md:w-4 md:h-4 rounded-full border-[3px] md:border-4 border-[#FDFBF7] shadow-sm mt-7 md:mt-0 -translate-x-1/2 md:translate-x-0"
-                    style={{ backgroundColor: invitationData.primaryColor }}
+                    className="absolute left-0 md:static z-10 w-3 h-3 md:w-4 md:h-4 rounded-full border-[3px] md:border-4 shadow-sm mt-7 md:mt-0 -translate-x-1/2 md:translate-x-0"
+                    style={{ backgroundColor: invitationData.primaryColor, borderColor: invitationData.backgroundColor }}
                   />
 
                   {/* Event Watercolor Image */}
@@ -242,8 +240,9 @@ export default function WeddingAquarrelTemplate({
                         {item.imageSrc && (
                           <Image
                             src={item.imageSrc}
-                            alt={item.imageAlt || "Timeline image"}
+                            alt={item.imageAlt || "Imagen del itinerario"}
                             fill
+                            sizes="(max-width: 768px) 100vw, 50vw"
                             className="object-cover"
                           />
                         )}
@@ -257,43 +256,52 @@ export default function WeddingAquarrelTemplate({
       </section>
 
       {/* Map Section */}
-      {mapSrc && (
+      {(venueMap.embedSrc || venueMap.address || invitationData.locationName) && (
         <section className="w-full bg-white border-y border-stone-200 flex flex-col">
-          <div className="h-[45vh] w-full min-h-[320px] relative grayscale opacity-80 mix-blend-multiply">
-            <iframe
-              width="100%"
-              height="100%"
-              style={{ border: 0 }}
-              loading="lazy"
-              src={mapSrc}
-            />
-          </div>
-          <div className="p-12 bg-[#FDFBF7] text-center">
+          {venueMap.embedSrc && (
+            <div className="h-[45vh] w-full min-h-[320px] relative grayscale opacity-80 mix-blend-multiply">
+              <MapEmbed src={venueMap.embedSrc} accentColor={invitationData.primaryColor} />
+            </div>
+          )}
+          <div className="p-12 text-center" style={{ backgroundColor: invitationData.backgroundColor }}>
             <p className="text-xs tracking-[0.3em] uppercase font-bold text-stone-400 mb-3 font-sans">
-              Location
+              Ubicación
             </p>
             {invitationData.locationName && (
-              <p className="text-2xl font-serif italic mb-3 text-stone-800">
+              <p className="text-2xl font-script italic mb-3 text-stone-800">
                 {invitationData.locationName}
               </p>
             )}
-            <p className="text-sm tracking-wide text-stone-600 font-sans max-w-sm mx-auto leading-relaxed">
-              {invitationData.mainVenueAddress}
-            </p>
+            {venueMap.address && (
+              <p className="text-sm tracking-wide text-stone-600 font-sans max-w-sm mx-auto leading-relaxed">
+                {venueMap.address}
+              </p>
+            )}
+            {venueMap.openUrl && (
+              <a
+                href={venueMap.openUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 inline-flex items-center justify-center min-h-11 px-8 py-3 rounded-full text-xs uppercase tracking-widest font-medium text-white transition hover:opacity-90 active:scale-95"
+                style={{ backgroundColor: invitationData.primaryColor }}
+              >
+                Abrir en Maps
+              </a>
+            )}
           </div>
         </section>
       )}
 
 {/* Gallery Section - Enhanced */}
       {invitationData.galleryImages && invitationData.galleryImages.length > 0 && (
-        <section className="py-24 px-4 sm:px-6 bg-[#FDFBF7]">
+        <section className="py-24 px-4 sm:px-6" style={{ backgroundColor: invitationData.backgroundColor }}>
           <div className="max-w-5xl mx-auto">
             <AnimatedSection>
               <h2
                 className="text-3xl md:text-4xl font-serif text-center mb-12 tracking-wide uppercase"
                 style={{ color: invitationData.textColor }}
               >
-                Our Moments
+                Nuestros Momentos
               </h2>
             </AnimatedSection>
             
@@ -313,8 +321,9 @@ export default function WeddingAquarrelTemplate({
                     >
                       <Image
                         src={src}
-                        alt={`Gallery image ${index + 1}`}
+                        alt={`Foto de la galería ${index + 1}`}
                         fill
+                        sizes="(max-width: 768px) 50vw, 33vw"
                         className="object-cover transition-transform duration-700 ease-in-out hover:scale-105"
                       />
                     </div>
@@ -327,17 +336,19 @@ export default function WeddingAquarrelTemplate({
       )}
 
       {/* Guest Count Section */}
-      <section className="py-16 px-6 text-center bg-[#FDFBF7]">
+      {invitationData.guestCount && (
+      <section className="py-16 px-6 text-center" style={{ backgroundColor: invitationData.backgroundColor }}>
         <div className="max-w-md mx-auto">
           <AnimatedSection>
-              <div className="inline-block border-y py-6 px-16 border-stone-200">
-                  <p className="text-sm uppercase tracking-[0.3em] font-medium text-stone-600">
-                      We have reserved {invitationData.guestCount} seats in your honor
+              <div className="inline-block border-y py-6 px-6 sm:px-16 border-stone-200">
+                  <p className="text-sm uppercase tracking-[0.2em] sm:tracking-[0.3em] font-medium text-stone-600">
+                      Hemos reservado {invitationData.guestCount} {String(invitationData.guestCount) === "1" ? "lugar" : "lugares"} en tu honor
                   </p>
               </div>
           </AnimatedSection>
         </div>
       </section>
+      )}
 
       {/* Dedicated Add To Calendar Section before RSVP */}
       {invitationData.event_date && (
@@ -351,8 +362,8 @@ export default function WeddingAquarrelTemplate({
                 >
                   <Calendar className="w-5 h-5" />
                 </div>
-                <p className="text-[10px] tracking-[0.3em] uppercase text-stone-400 font-medium mb-2 font-serif">
-                  Save The Date
+                <p className="text-xs tracking-[0.3em] uppercase text-stone-400 font-medium mb-2 font-serif">
+                  Reserva la Fecha
                 </p>
                 <h3 
                   className="text-2xl md:text-3xl font-serif tracking-widest uppercase mb-3"

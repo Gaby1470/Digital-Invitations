@@ -8,6 +8,9 @@ import Image from 'next/image';
 import { RsvpTrigger } from "./shared/RsvpTrigger";
 import { AddToCalendar } from './shared/AddToCalendar';
 import { getCalendarEventFromData } from '@/lib/calendar';
+import { formatEventDate } from '@/lib/format';
+import { getVenueMap, toMapLink } from '@/lib/links';
+import { MapEmbed } from './shared/MapEmbed';
 
 // Smooth, organic fade-in utility
 function GentleFade({ children, delay = 0, yOffset = 20 }: { children: React.ReactNode, delay?: number, yOffset?: number }) {
@@ -44,17 +47,16 @@ export default function GraduationTemplate({ template, data, invitationId, onRsv
 
 
 
-  const eventDate = invitationData.event_date ? new Date(invitationData.event_date).toLocaleDateString('es-ES', {
-    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-  }) : '';
+  const eventDate = formatEventDate(invitationData.event_date as string | undefined);
 
-  const mapSrc = invitationData.location
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(invitationData.location)}&t=&z=13&ie=UTF8&iwloc=&output=embed`
-    : "";
-
-  const mapLink = invitationData.location
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(invitationData.location)}`
-    : "#";
+  const venue = getVenueMap({
+    address: invitationData.location as string | undefined,
+    mapUrl: invitationData.mainVenueMapUrl as string | undefined,
+    name: invitationData.locationName as string | undefined,
+    city: invitationData.venue_city as string | undefined,
+  });
+  const mapSrc = venue.embedSrc;
+  const mapLink = venue.openUrl;
 
   const colorPalette = {
     '--background': invitationData.backgroundColor || '#F9F8F6',
@@ -88,9 +90,10 @@ export default function GraduationTemplate({ template, data, invitationId, onRsv
           >
             <Image 
               src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/Graduation/graduation-cap.png" 
-              alt="Graduation Cap" 
+              alt="Birrete de graduación" 
               width={150} 
               height={150} 
+              priority
             />
           </motion.div>
 
@@ -149,15 +152,14 @@ export default function GraduationTemplate({ template, data, invitationId, onRsv
       <section className="py-24 px-6 md:px-12 relative">
         <div className="max-w-3xl mx-auto">
           <GentleFade>
-            <h2 className="text-3xl md:text-4xl font-light text-center mb-20 tracking-wide">
+            <h2 className="text-3xl md:text-4xl font-script font-light text-center mb-20 tracking-wide">
               {invitationData.timelineTitle || "Horario de la Ceremonia"}
             </h2>
           </GentleFade>
           
           <div className="space-y-12 relative before:absolute before:inset-0 before:ml-5 md:before:mx-auto before:-translate-x-px md:before:translate-x-0 before:h-full before:w-[1px] before:bg-gradient-to-b before:from-transparent before:via-[var(--border)] before:to-transparent">
             {invitationData.timelineItems?.map((item: TimelineItem, index: number) => {
-              const itemMapSrc = item.mapLink ? `https://maps.google.com/maps?q=${encodeURIComponent(item.mapLink)}&t=&z=13&ie=UTF8&iwloc=&output=embed` : "";
-              const itemMapLink = item.mapLink ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.mapLink)}` : "";
+              const itemMapLink = toMapLink(item.mapLink);
               
               return (
                 <div key={index} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
@@ -170,15 +172,15 @@ export default function GraduationTemplate({ template, data, invitationId, onRsv
                         <span className="font-sans text-xl font-medium tracking-[0.15em] text-[var(--primary)] uppercase mb-2">
                           {item.time}
                         </span>
-                        <h3 className="text-2xl font-normal text-[var(--text)] mb-1">{item.title}</h3>
+                        <h3 className="text-2xl font-script font-normal text-[var(--text)] mb-1">{item.title}</h3>
                         <p className="text-base font-sans">{item.location}</p>
-                        {item.mapLink && (
-                          <div className="mt-2">
+                        {itemMapLink && (
+                          <div className="mt-1">
                             <a
                               href={itemMapLink}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-sm font-bold text-[var(--primary)] hover:opacity-80 transition-opacity"
+                              className="inline-flex items-center min-h-11 py-3 text-sm font-bold text-[var(--primary)] hover:opacity-80 active:opacity-60 transition-opacity"
                             >
                               Ver en Mapa
                             </a>
@@ -199,8 +201,8 @@ export default function GraduationTemplate({ template, data, invitationId, onRsv
         <section className="py-24">
           <div className="max-w-4xl mx-auto px-6">
             <GentleFade>
-              <h2 className="text-3xl md:text-4xl font-light text-center mb-4 tracking-wide">Captured Moments</h2>
-              <p className="text-center text-lg text-[var(--primary)] mb-12">{eventDate}</p>
+              <h2 className="text-3xl md:text-4xl font-script font-light text-center mb-4 tracking-wide">Momentos Capturados</h2>
+              {eventDate && <p className="text-center text-lg text-[var(--primary)] mb-12">{eventDate}</p>}
             </GentleFade>
             <div className="grid grid-cols-2 md:grid-cols-4 auto-rows-[200px] gap-4">
               {finalGalleryImages?.slice(0, 4).map((image: string, index: number) => (
@@ -212,10 +214,10 @@ export default function GraduationTemplate({ template, data, invitationId, onRsv
                   <div className="w-full h-full relative group bg-[var(--selection)] shadow-sm">
                     <Image 
                       src={image} 
-                      alt={`Gallery image ${index + 1}`} 
-                      layout="fill" 
-                      objectFit="cover" 
-                      className="group-hover:scale-105 transition-transform duration-700 ease-out"
+                      alt={`Foto de la galería ${index + 1}`} 
+                      fill
+                      sizes="(max-width: 768px) 50vw, 448px"
+                      className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                     />
                   </div>
                 </div>
@@ -230,31 +232,25 @@ export default function GraduationTemplate({ template, data, invitationId, onRsv
         <section className="py-24">
           <div className="max-w-3xl mx-auto px-6">
             <GentleFade>
-              <h2 className="text-3xl md:text-4xl font-light text-center mb-4 tracking-wide">Ubicación</h2>
+              <h2 className="text-3xl md:text-4xl font-script font-light text-center mb-4 tracking-wide">Ubicación</h2>
+              {venue.address && <p className="text-center text-base font-sans mb-6">{venue.address}</p>}
             </GentleFade>
             <GentleFade delay={0.2}>
               <div className="aspect-video rounded-lg overflow-hidden bg-[var(--selection)] shadow-sm mb-4">
-                <iframe
-                  src={mapSrc}
-                  width="100%"
-                  height="100%"
-                  className="grayscale"
-                  style={{ border: 0 }}
-                  allowFullScreen
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                ></iframe>
+                <MapEmbed src={mapSrc} accentColor={colorPalette['--primary']} className="grayscale" />
               </div>
+              {mapLink && (
               <div className="text-center">
                 <a
                   href={mapLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 text-sm font-bold text-[var(--primary)] hover:opacity-80 transition-opacity"
+                  className="inline-flex items-center justify-center gap-2 min-h-11 py-3 text-sm font-bold text-[var(--primary)] hover:opacity-80 active:opacity-60 transition-opacity"
                 >
-                  Ver en Google Maps
+                  Abrir en Maps
                 </a>
               </div>
+              )}
             </GentleFade>
           </div>
         </section>

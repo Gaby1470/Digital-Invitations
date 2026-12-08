@@ -7,19 +7,49 @@ type EnvelopeGateProps = {
   children: React.ReactNode;
   names?: string;
   accentColor?: string;
+  /** Template background; tints the envelope paper so it matches the invitation. */
+  paperColor?: string;
+  date?: string;
 };
 
 type Phase = "loading" | "ready" | "opening" | "done";
 
-const MIN_VISIBLE_MS = 1000;
-const MAX_WAIT_MS = 6000;
+const MIN_VISIBLE_MS = 900;
+const MAX_WAIT_MS = 3000;
 const OPEN_DURATION_MS = 1500;
 
-const BODY = "#efe6d8";
-const POCKET = "#f7f0e4";
-const FLAP = "#e6d9c3";
+const DEFAULT_PAPER = "#efe6d8";
 
-export default function EnvelopeGate({ children, names, accentColor }: EnvelopeGateProps) {
+function parseHex(hex: string): [number, number, number] | null {
+  const match = hex.trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!match) return null;
+  const value = match[1].length === 3 ? match[1].split("").map((c) => c + c).join("") : match[1];
+  return [0, 2, 4].map((i) => parseInt(value.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+// Mixes a color toward white (amount > 0) or black (amount < 0).
+function shade(rgb: [number, number, number], amount: number): string {
+  const target = amount > 0 ? 255 : 0;
+  const mixed = rgb.map((c) => Math.round(c + (target - c) * Math.abs(amount)));
+  return `rgb(${mixed.join(",")})`;
+}
+
+// Dark or saturated template backgrounds would make a gloomy envelope; fall back to classic cream.
+function getPaperPalette(paperColor?: string) {
+  const parsed = parseHex(paperColor || "") ?? parseHex(DEFAULT_PAPER)!;
+  const [r, g, b] = parsed;
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const base = luminance > 0.75 ? parsed : parseHex(DEFAULT_PAPER)!;
+  return {
+    background: `radial-gradient(circle at 50% 40%, ${shade(base, 0.6)} 0%, ${shade(base, -0.04)} 100%)`,
+    body: shade(base, -0.06),
+    pocket: shade(base, 0.25),
+    flap: shade(base, -0.12),
+  };
+}
+
+export default function EnvelopeGate({ children, names, accentColor, paperColor, date }: EnvelopeGateProps) {
+  const paper = getPaperPalette(paperColor);
   const [phase, setPhase] = useState<Phase>("loading");
   const contentRef = useRef<HTMLDivElement>(null);
   const sealRef = useRef<HTMLButtonElement>(null);
@@ -27,7 +57,7 @@ export default function EnvelopeGate({ children, names, accentColor }: EnvelopeG
   const accent = accentColor || "#b08d57";
   const initial = (names || "").trim().charAt(0).toUpperCase();
 
-  // Ready once the visible images and fonts have loaded (or the timeout hits)
+  // Ready once the cover image and fonts have loaded (or the timeout hits)
   useEffect(() => {
     if (phase !== "loading") return;
 
@@ -44,10 +74,10 @@ export default function EnvelopeGate({ children, names, accentColor }: EnvelopeG
     const check = () => {
       if (cancelled) return;
       const elapsed = performance.now() - start;
-      const images = Array.from(contentRef.current?.querySelectorAll("img") ?? []).filter(
-        (img) => img.getBoundingClientRect().top < window.innerHeight
+      const cover = Array.from(contentRef.current?.querySelectorAll("img") ?? []).find(
+        (img) => img.getBoundingClientRect().top < window.innerHeight && img.getBoundingClientRect().width > window.innerWidth * 0.5
       );
-      const imagesReady = images.every((img) => img.complete);
+      const imagesReady = !cover || cover.complete;
 
       if (elapsed >= MAX_WAIT_MS || (elapsed >= MIN_VISIBLE_MS && fontsReady && imagesReady)) {
         setPhase("ready");
@@ -100,11 +130,11 @@ export default function EnvelopeGate({ children, names, accentColor }: EnvelopeG
             exit={{ opacity: 0 }}
             transition={{ duration: 0.7, ease: "easeInOut" }}
             className="fixed inset-0 z-[100] flex h-dvh flex-col items-center justify-center gap-10 px-6"
-            style={{ background: "radial-gradient(circle at 50% 40%, #fbf7f0 0%, #efe6d8 100%)" }}
+            style={{ background: paper.background }}
           >
             <div className="relative aspect-[4/3] w-[min(82vw,380px)]" style={{ perspective: 1200 }}>
               {/* Back of the envelope */}
-              <div className="absolute inset-0 rounded-md shadow-xl" style={{ background: BODY }} />
+              <div className="absolute inset-0 rounded-md shadow-xl" style={{ background: paper.body }} />
 
               {/* Letter */}
               <motion.div
@@ -116,7 +146,10 @@ export default function EnvelopeGate({ children, names, accentColor }: EnvelopeG
                   Estás invitado
                 </p>
                 {names && (
-                  <p className="mt-3 line-clamp-2 font-serif text-xl italic text-neutral-800">{names}</p>
+                  <p className="mt-3 line-clamp-2 font-script text-2xl text-neutral-800">{names}</p>
+                )}
+                {date && (
+                  <p className="mt-2 font-serif text-xs uppercase tracking-[0.2em] text-neutral-500">{date}</p>
                 )}
               </motion.div>
 
@@ -124,7 +157,7 @@ export default function EnvelopeGate({ children, names, accentColor }: EnvelopeG
               <div
                 className="absolute inset-0 z-20 rounded-md"
                 style={{
-                  background: POCKET,
+                  background: paper.pocket,
                   clipPath: "polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%)",
                   filter: "drop-shadow(0 -1px 1px rgba(0,0,0,0.08))",
                 }}
@@ -133,7 +166,7 @@ export default function EnvelopeGate({ children, names, accentColor }: EnvelopeG
               {/* Flap */}
               <motion.div
                 className="absolute inset-x-0 top-0 h-[56%]"
-                style={{ transformOrigin: "top center", background: FLAP, clipPath: "polygon(0 0, 100% 0, 50% 100%)" }}
+                style={{ transformOrigin: "top center", background: paper.flap, clipPath: "polygon(0 0, 100% 0, 50% 100%)" }}
                 animate={
                   isOpen && !reduceMotion
                     ? { rotateX: 180, zIndex: [30, 30, 5] }

@@ -9,6 +9,8 @@ import GiftSection from './shared/GiftSection';
 import { RsvpTrigger } from './shared/RsvpTrigger';
 import { AddToCalendar } from './shared/AddToCalendar';
 import { getCalendarEventFromData } from '@/lib/calendar';
+import { formatEventDate, formatEventTime } from '@/lib/format';
+import { toExternalUrl, toMapLink, getVenueMap } from '@/lib/links';
 
 function FadeIn({
   children,
@@ -39,15 +41,6 @@ type BabyShowerTemplateProps = {
   onRsvpClick?: () => void;
 };
 
-function normalizeExternalUrl(value?: string): string {
-  if (!value) return '#';
-  const trimmed = value.trim();
-  if (!trimmed) return '#';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (/^www\./i.test(trimmed)) return `https://${trimmed}`;
-  return `https://maps.google.com/maps?q=${encodeURIComponent(trimmed)}`;
-}
-
 export const BabyShowerTemplate: React.FC<BabyShowerTemplateProps> = ({
   template,
   data,
@@ -63,9 +56,9 @@ export const BabyShowerTemplate: React.FC<BabyShowerTemplateProps> = ({
     event_date,
     locationName,
     mainVenueAddress,
-    rsvpDeadline,
-    rsvpContact,
-    giftRegistryUrl,
+    mainVenueMapUrl,
+    venue_city,
+    giftRegistryUrl: rawGiftRegistryUrl,
     giftTitle,
     giftMessage,
     giftButtonText,
@@ -76,8 +69,16 @@ export const BabyShowerTemplate: React.FC<BabyShowerTemplateProps> = ({
     textColor,
   } = invitationData;
 
-  const date = event_date ? new Date(event_date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
-  const time = event_date ? new Date(event_date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) : '';
+  const date = formatEventDate(event_date, { month: 'long', day: 'numeric', year: 'numeric' });
+  const time = formatEventTime(event_date);
+
+  const venueMap = getVenueMap({
+    address: mainVenueAddress,
+    mapUrl: mainVenueMapUrl,
+    name: locationName,
+    city: venue_city,
+  });
+  const giftRegistryUrl = toExternalUrl(rawGiftRegistryUrl);
 
   return (
     <div 
@@ -95,7 +96,7 @@ export const BabyShowerTemplate: React.FC<BabyShowerTemplateProps> = ({
       >
         <img 
           src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/animals-babyshower.png" 
-          alt="Safari Animals" 
+          alt="Animales de safari" 
           className="w-full h-full object-contain object-left-top opacity-85"
         />
       </div>
@@ -121,8 +122,8 @@ export const BabyShowerTemplate: React.FC<BabyShowerTemplateProps> = ({
             </div>
 
             <h1 className="text-5xl sm:text-7xl font-extrabold tracking-wide drop-shadow-[0_2px_4px_rgba(255,255,255,0.9)] leading-tight">
-              <span style={{ color: primaryColor }} className="font-serif">Baby</span>{' '}
-              <span className="text-[#F5B041] font-serif">Shower</span>
+              <span style={{ color: primaryColor }} className="font-script">Baby</span>{' '}
+              <span className="text-[#F5B041] font-script">Shower</span>
             </h1>
 
             <p className="mt-6 text-xs font-bold uppercase tracking-widest bg-white/50 px-3 py-1 rounded-full border border-white/40" style={{ color: primaryColor }}>
@@ -175,8 +176,8 @@ export const BabyShowerTemplate: React.FC<BabyShowerTemplateProps> = ({
                   <div className="text-[#689F38] font-bold uppercase tracking-wider text-xs mb-1">
                     Cuándo
                   </div>
-                  <div className="text-xl font-bold" style={{ color: textColor }}>{date}</div>
-                  <div className="text-md font-medium mt-0.5">{time}</div>
+                  {date && <div className="text-xl font-bold" style={{ color: textColor }}>{date}</div>}
+                  {time && <div className="text-base font-medium mt-0.5">{time}</div>}
                   <div className="mt-4 flex justify-center">
                     <AddToCalendar
                       event={getCalendarEventFromData(invitationData)}
@@ -203,20 +204,22 @@ export const BabyShowerTemplate: React.FC<BabyShowerTemplateProps> = ({
                   Programa
                 </div>
                 <div className="space-y-4">
-                  {timelineItems.map((item: TimelineItem, index: number) => (
+                  {timelineItems.map((item: TimelineItem, index: number) => {
+                    const itemMapLink = toMapLink(item.mapLink);
+                    return (
                     <div key={index} className="flex items-center gap-4">
                       <div className="flex-shrink-0 rounded-lg p-2">
-                        <img src="/osito-babyshower.png" alt="Bear Baby Shower" className="w-12 h-12" />
+                        <img src="/osito-babyshower.png" alt="Osito de baby shower" className="w-12 h-12" />
                        </div>
                       <div>
                         <p className="font-bold" style={{ color: textColor }}>{item.title}</p>
                         <p className="text-sm">{item.time} - {item.location}</p>
-                        {item.mapLink && (
+                        {itemMapLink && (
                           <a
-                            href={normalizeExternalUrl(item.mapLink)}
+                            href={itemMapLink}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-2 text-xs font-bold uppercase tracking-widest text-amber-800/80 border-b border-amber-200/60 pb-0.5"
+                            className="min-h-11 inline-flex items-center text-xs font-bold uppercase tracking-widest text-amber-800/80 underline decoration-amber-200/60 underline-offset-4 active:scale-95 transition-transform"
                             style={{ color: primaryColor }}
                           >
                             Ver en Mapa
@@ -224,7 +227,8 @@ export const BabyShowerTemplate: React.FC<BabyShowerTemplateProps> = ({
                         )}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
                 <div className="mt-6 pt-4 border-t border-white/60 flex justify-center">
                   <AddToCalendar
@@ -248,7 +252,20 @@ export const BabyShowerTemplate: React.FC<BabyShowerTemplateProps> = ({
                 Dónde
               </div>
               <div className="text-xl font-bold" style={{ color: textColor }}>{locationName}</div>
-              <div className="text-sm px-4 mt-1 break-words font-medium">{mainVenueAddress}</div>
+              {venueMap.address && (
+                <div className="text-sm px-4 mt-1 break-words font-medium">{venueMap.address}</div>
+              )}
+              {venueMap.openUrl && (
+                <a
+                  href={venueMap.openUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 min-h-11 px-5 py-3 inline-flex items-center justify-center gap-2 rounded-full text-xs font-bold uppercase tracking-widest border active:scale-95 transition-transform"
+                  style={{ color: primaryColor, borderColor: primaryColor }}
+                >
+                  <MapPin className="w-4 h-4" /> Abrir en Maps
+                </a>
+              )}
             </div>
           </FadeIn>
 

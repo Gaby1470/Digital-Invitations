@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
 import { TemplateConfig } from '@/lib/custom_types';
 import { EditorData } from '@/lib/custom_types';
+import { finalizeSlug, getSlugProblem } from '@/lib/slug';
 
 // GET a single invitation by ID (publicly accessible, but unpublished are owner-only)
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -77,9 +78,17 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: 'You do not have permission to edit this invitation.' }, { status: 403 });
   }
 
-  const sanitizedSlug = slug ? sanitizeSlug(slug) : null;
+  const sanitizedSlug = slug ? finalizeSlug(slug) : null;
 
   if (sanitizedSlug) {
+    const problem = getSlugProblem(sanitizedSlug);
+    if (problem === 'reserved') {
+      return NextResponse.json({ error: 'Este enlace está reservado. Elige otro.' }, { status: 409 });
+    }
+    if (problem === 'too-short') {
+      return NextResponse.json({ error: 'El enlace debe tener al menos 3 caracteres.' }, { status: 400 });
+    }
+
     const { data: slugConflict, error: slugError } = await supabase
       .from('invitations')
       .select('id')
@@ -91,7 +100,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: 'Error checking slug uniqueness.', details: slugError.message }, { status: 500 });
     }
     if (slugConflict) {
-      return NextResponse.json({ error: 'This custom link is already in use. Please choose another.' }, { status: 409 });
+      return NextResponse.json({ error: 'Este enlace ya está en uso. Elige otro.' }, { status: 409 });
     }
   }
 
@@ -120,7 +129,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   if (error) {
     console.error(`Supabase error updating invitation ${id}:`, error);
     if (error.code === '23505') { // Unique constraint violation
-      return NextResponse.json({ error: 'This custom link is already in use. Please choose another.' }, { status: 409 });
+      return NextResponse.json({ error: 'Este enlace ya está en uso. Elige otro.' }, { status: 409 });
     }
     return NextResponse.json({ error: 'Failed to update invitation.', details: error.message }, { status: 500 });
   }
@@ -128,13 +137,6 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   return NextResponse.json(data);
 }
 
-function sanitizeSlug(slug: string): string {
-  return slug
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]/g, '')
-    .slice(0, 50);
-}
 
 // DELETE an invitation by ID (protected)
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {

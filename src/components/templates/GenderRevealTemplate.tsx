@@ -7,16 +7,11 @@ import { TimelineItem, TemplateConfig, EditorData } from '@/lib/custom_types';
 import { MapPin } from 'lucide-react';
 import { RsvpTrigger } from "./shared/RsvpTrigger";
 import { AddToCalendar } from './shared/AddToCalendar';
+import { MapEmbed } from './shared/MapEmbed';
+import { getFocalPoint } from '@/lib/focal';
 import { getCalendarEventFromData } from '@/lib/calendar';
-
-function normalizeExternalUrl(value?: string): string {
-  if (!value) return '#';
-  const trimmed = value.trim();
-  if (!trimmed) return '#';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (/^www\./i.test(trimmed)) return `https://${trimmed}`;
-  return `https://maps.google.com/maps?q=${encodeURIComponent(trimmed)}`;
-}
+import { formatEventDate, formatEventTime } from '@/lib/format';
+import { toMapLink, getVenueMap } from '@/lib/links';
 
 /**
  * Enhanced FadeIn for organic baby-themed entries.
@@ -48,13 +43,15 @@ export default function GenderRevealTemplate({ template, data, onRsvpClick }: Ge
   const invitationData = { ...defaultData, ...data };
   const [team, setTeam] = useState<'boy' | 'girl' | null>(null);
 
-  const mapSrc = invitationData.mainVenueAddress
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(invitationData.mainVenueAddress)}&t=&z=13&ie=UTF8&iwloc=&output=embed`
-    : "";
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(invitationData.mainVenueAddress || '')}`;
+  const venueMap = getVenueMap({
+    address: invitationData.mainVenueAddress,
+    mapUrl: invitationData.mainVenueMapUrl,
+    name: invitationData.locationName,
+    city: invitationData.venue_city,
+  });
 
-  const date = invitationData.event_date ? new Date(invitationData.event_date).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
-  const time = invitationData.event_date ? new Date(invitationData.event_date).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: true }) : '';
+  const date = formatEventDate(invitationData.event_date, { year: 'numeric', month: 'long', day: 'numeric' });
+  const time = formatEventTime(invitationData.event_date);
 
   // Floating animation configuration for the balloons
   const floatAnimation = (yValue: number, duration: number): TargetAndTransition => ({
@@ -140,12 +137,12 @@ export default function GenderRevealTemplate({ template, data, onRsvpClick }: Ge
           transition={{ duration: 1 }}
         >
           <span 
-            className="bg-white/80 backdrop-blur-md px-5 py-2 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] shadow-sm mb-6 inline-block text-amber-800/80 border border-amber-100/60"
+            className="bg-white/80 backdrop-blur-md px-5 py-2 rounded-full text-xs font-bold uppercase tracking-[0.2em] shadow-sm mb-6 inline-block text-amber-800/80 border border-amber-100/60"
           >
-            {invitationData.heroTitle || "¿Niño o Niña? • Gender Reveal"}
+            {invitationData.heroTitle || "¿Niño o Niña? • Revelación de género"}
           </span>
 
-          <h1 className="text-4xl sm:text-6xl md:text-7xl font-serif font-black tracking-tight px-2 leading-tight drop-shadow-sm" style={{color: invitationData.textColor}}>
+          <h1 className="text-4xl sm:text-6xl md:text-7xl font-script font-black tracking-tight px-2 leading-tight drop-shadow-sm" style={{color: invitationData.textColor}}>
             {invitationData.heroNames}
           </h1>
 
@@ -188,9 +185,11 @@ export default function GenderRevealTemplate({ template, data, onRsvpClick }: Ge
                 <div className="relative overflow-hidden rounded-[2rem] shadow-xl border-8 border-white aspect-[4/5]">
                   <Image 
                     src={invitationData.family_image_url || 'https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/gender-1.jpg'} 
-                    alt="The Happy Family"
+                    alt="La familia feliz"
                     fill
+                    sizes="(max-width: 768px) 384px, 448px"
                     className="object-cover"
+                    style={{ objectPosition: getFocalPoint(invitationData) }}
                   />
                 </div>
               </div>
@@ -213,10 +212,12 @@ export default function GenderRevealTemplate({ template, data, onRsvpClick }: Ge
         <div className="max-w-3xl mx-auto text-center">
           <FadeIn>
             <h2 className="text-3xl sm:text-4xl font-bold mb-12" style={{color: '#000'}}>
-              {invitationData.timelineTitle || "The Big Day Itinerary"}
+              {invitationData.timelineTitle || "Itinerario del gran día"}
             </h2>
             <div className="space-y-4 max-w-md mx-auto">
-              {invitationData.timelineItems?.map((item: TimelineItem, index: number) => (
+              {invitationData.timelineItems?.map((item: TimelineItem, index: number) => {
+                const itemMapLink = toMapLink(item.mapLink);
+                return (
                 <div key={index} className="bg-white/80 backdrop-blur-sm p-6 rounded-2xl shadow-sm border border-orange-50/50 relative overflow-hidden group text-left flex flex-col justify-center">
                   <div className="absolute top-3 right-4 text-3xl opacity-15">
                     {index % 2 === 0 ? '🎁' : '🎉'}
@@ -226,26 +227,27 @@ export default function GenderRevealTemplate({ template, data, onRsvpClick }: Ge
                     {item.title}
                   </h3>
                   <p className="text-xs sm:text-sm italic opacity-70 mt-1" style={{ color: '#000' }}>{item.location}</p>
-                  {item.mapLink && (
+                  {itemMapLink && (
                     <a
-                      href={normalizeExternalUrl(item.mapLink)}
+                      href={itemMapLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2 text-xs font-bold uppercase tracking-widest text-amber-800/80 border-b border-amber-200/60 pb-0.5"
+                      className="mt-1 self-start min-h-11 inline-flex items-center text-xs font-bold uppercase tracking-widest text-amber-800/80 underline decoration-amber-200/60 underline-offset-4 active:scale-95 transition-transform"
                       style={{ color: invitationData.primaryColor }}
                     >
                       Ver en Mapa
                     </a>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           </FadeIn>
         </div>
       </section>
 
 {/* Enhanced Map Section */}
-      {mapSrc && (
+      {(venueMap.embedSrc || venueMap.address || invitationData.locationName) && (
         <section className="py-20 px-4 sm:px-6 relative z-10">
           <div className="max-w-xl mx-auto">
             <FadeIn>
@@ -268,28 +270,25 @@ export default function GenderRevealTemplate({ template, data, onRsvpClick }: Ge
                     {invitationData.locationName || "Ubicación"}
                   </h3>
                   
-                  <p className="text-base font-medium mb-8 px-2 opacity-80" style={{color: '#000'}}>
-                    {invitationData.mainVenueAddress}
-                  </p>
+                  {venueMap.address && (
+                    <p className="text-base font-medium mb-8 px-2 opacity-80" style={{color: '#000'}}>
+                      {venueMap.address}
+                    </p>
+                  )}
 
                   {/* Framed Map */}
+                  {venueMap.embedSrc && (
                   <div className="relative w-full h-[260px] sm:h-[320px] rounded-[2rem] overflow-hidden shadow-inner bg-slate-100 border-[6px] border-white mb-8 group">
                     {/* Subtle tint overlay to blend map with pastel theme */}
                     <div className="absolute inset-0 pointer-events-none mix-blend-color z-10 opacity-30 transition-opacity group-hover:opacity-0" style={{ backgroundColor: invitationData.textColor }} />
-                    <iframe
-                      width="100%"
-                      height="100%"
-                      style={{ border: 0 }}
-                      loading="lazy"
-                      allowFullScreen
-                      referrerPolicy="no-referrer-when-downgrade"
-                      src={mapSrc}
-                    />
+                    <MapEmbed src={venueMap.embedSrc} accentColor={invitationData.primaryColor} />
                   </div>
+                  )}
 
                   {/* Big Tappable Action Button */}
+                  {venueMap.openUrl && (
                   <a 
-                    href={googleMapsUrl} 
+                    href={venueMap.openUrl} 
                     target="_blank" 
                     rel="noopener noreferrer" 
                     className="inline-flex items-center justify-center w-full sm:w-auto px-8 py-4 rounded-full text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-white shadow-lg active:scale-95 transition-transform"
@@ -300,6 +299,7 @@ export default function GenderRevealTemplate({ template, data, onRsvpClick }: Ge
                   >
                     Abrir en Google Maps
                   </a>
+                  )}
                 </div>
               </div>
             </FadeIn>
@@ -332,7 +332,7 @@ export default function GenderRevealTemplate({ template, data, onRsvpClick }: Ge
                     >
                       <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10" />
                       <div className="relative z-10 flex flex-col items-center justify-center h-full p-3 text-center">
-                                                <Image src="/gender-boy.png" alt="Team Boy" width={128} height={128} className="w-24 h-24 sm:w-32 sm:h-32 object-contain mb-2" />
+                                                <Image src="/gender-boy.png" alt="Equipo Niño" width={128} height={128} className="w-24 h-24 sm:w-32 sm:h-32 object-contain mb-2" />
                         <span className="text-lg sm:text-xl font-bold tracking-tight">Equipo Niño</span>
                       </div>
                     </button>
@@ -345,7 +345,7 @@ export default function GenderRevealTemplate({ template, data, onRsvpClick }: Ge
                     >
                       <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/hearts-of-love.png')] opacity-10" />
                       <div className="relative z-10 flex flex-col items-center justify-center h-full p-3 text-center">
-                                                <Image src="/gender-girl.png" alt="Team Girl" width={128} height={128} className="w-24 h-24 sm:w-32 sm:h-32 object-contain mb-2" />
+                                                <Image src="/gender-girl.png" alt="Equipo Niña" width={128} height={128} className="w-24 h-24 sm:w-32 sm:h-32 object-contain mb-2" />
                         <span className="text-lg sm:text-xl font-bold tracking-tight">Equipo Niña</span>
                       </div>
                     </button>
@@ -364,14 +364,14 @@ export default function GenderRevealTemplate({ template, data, onRsvpClick }: Ge
                   >
                     <div className="text-5xl sm:text-6xl mb-4 animate-bounce">{team === 'boy' ? '🎖️' : '👑'}</div>
                     <h3 className="text-2xl sm:text-3xl font-black mb-2">
-                      Bienvenidos a {team === 'boy' ? 'Team Boy' : 'Team Girl'}!
+                      ¡Bienvenido al {team === 'boy' ? 'Equipo Niño' : 'Equipo Niña'}!
                     </h3>
                     <p className="text-sm sm:text-base opacity-90 max-w-md mx-auto leading-relaxed mb-8">
                       Tu objetivo de celebración: Por favor trae un paquete de <span className="font-bold underline">{team === 'boy' ? (invitationData.teamBoyProduct || 'pañales') : (invitationData.teamGirlProduct || 'toallas para bebé')}</span> a la fiesta. ¡Gracias por tu amor!
                     </p>
                     <button 
                       onClick={() => setTeam(null)} 
-                      className="text-[10px] font-bold uppercase tracking-widest bg-white/60 hover:bg-white/80 active:bg-white/40 px-5 py-2.5 rounded-full shadow-sm transition-colors"
+                      className="min-h-11 inline-flex items-center justify-center text-xs font-bold uppercase tracking-widest bg-white/60 hover:bg-white/80 active:bg-white/40 px-5 py-3 rounded-full shadow-sm transition-colors"
                       style={{color: team === 'boy' ? invitationData.primaryColor : invitationData.textColor}}
                     >
                       Cambiar elección

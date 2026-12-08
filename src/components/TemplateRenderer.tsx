@@ -3,7 +3,9 @@
 
 import { TemplateConfig } from "@/lib/custom_types";
 import { EditorData } from "@/lib/custom_types";
+import { MotionConfig } from "framer-motion";
 import { TEMPLATE_COMPONENTS } from "./templates";
+import { formatEventDate } from "@/lib/format";
 import { AmbientAudioPlayer } from "./shared/AmbientAudioPlayer";
 import EnvelopeGate from "./shared/EnvelopeGate";
 
@@ -51,6 +53,7 @@ export default function TemplateRenderer({ templateId, template, data, invitatio
     undefined;
 
   const content = (
+    <MotionConfig reducedMotion="user">
     <div className="relative">
       {audioUrl && (
         <AmbientAudioPlayer
@@ -61,14 +64,26 @@ export default function TemplateRenderer({ templateId, template, data, invitatio
       )}
       <SelectedComponent template={template} data={data} invitationId={invitationId} onRsvpClick={onRsvpClick} />
     </div>
+    </MotionConfig>
   );
 
   if (!envelope) return content;
+
+  const paperColor =
+    (typeof data?.backgroundColor === 'string' && data.backgroundColor) ||
+    (typeof template?.defaultData?.backgroundColor === 'string' && template.defaultData.backgroundColor) ||
+    undefined;
+  const eventDate = formatEventDate(
+    (data?.event_date as string | undefined) || (template?.defaultData?.event_date as string | undefined),
+    { day: 'numeric', month: 'long', year: 'numeric' },
+  );
 
   return (
     <EnvelopeGate
       names={typeof data?.heroNames === 'string' ? data.heroNames : undefined}
       accentColor={primaryColor}
+      paperColor={paperColor}
+      date={eventDate}
     >
       {content}
     </EnvelopeGate>

@@ -19,13 +19,13 @@ export default function ParentalNotesSection({ data, onFieldChange }: ParentalNo
         label="Título"
         value={data.parentalNotesTitle || ''}
         onChange={(value) => onFieldChange('parentalNotesTitle', value)}
-        placeholder="Nota para los Padres"
+        placeholder="Nota para los papás"
       />
       <TextareaInput
         label="Contenido"
         value={data.parentalNotes || ''}
         onChange={(value) => onFieldChange('parentalNotes', value)}
-        placeholder="e.g. Se requieren calcetines para el área de juegos."
+        placeholder="p. ej., Se requieren calcetines para el área de juegos."
       />
     </div>
   );

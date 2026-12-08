@@ -5,16 +5,10 @@ import { useRef } from 'react';
 import { Godparent, TimelineItem, TemplateConfig, EditorData } from '@/lib/custom_types';
 import { RsvpTrigger } from "./shared/RsvpTrigger";
 import { AddToCalendar } from './shared/AddToCalendar';
+import { MapEmbed } from './shared/MapEmbed';
 import { getCalendarEventFromData } from '@/lib/calendar';
-
-function normalizeExternalUrl(value?: string): string {
-  if (!value) return '#';
-  const trimmed = value.trim();
-  if (!trimmed) return '#';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (/^www\./i.test(trimmed)) return `https://${trimmed}`;
-  return `https://maps.google.com/maps?q=${encodeURIComponent(trimmed)}`;
-}
+import { formatEventDate } from '@/lib/format';
+import { toExternalUrl, toMapLink, getVenueMap } from '@/lib/links';
 
 /**
  * Ethereal fade-in for sacred milestones, optimized for mobile performance.
@@ -45,13 +39,15 @@ export default function BaptismTemplate({ template, data, onRsvpClick }: Baptism
   const { defaultData } = template;
   const invitationData = { ...defaultData, ...data };
 
-  const mapSrc = invitationData.mainVenueAddress
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(invitationData.mainVenueAddress)}&t=&z=13&ie=UTF8&iwloc=&output=embed`
-    : "";
+  const venueMap = getVenueMap({
+    address: invitationData.mainVenueAddress,
+    mapUrl: invitationData.mainVenueMapUrl,
+    name: invitationData.locationName,
+    city: invitationData.venue_city,
+  });
+  const giftRegistryUrl = toExternalUrl(invitationData.giftRegistryUrl);
 
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(invitationData.mainVenueAddress || '')}`;
-
-  const date = invitationData.event_date ? new Date(invitationData.event_date).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+  const date = formatEventDate(invitationData.event_date, { year: 'numeric', month: 'long', day: 'numeric' });
 
   return (
     <div 
@@ -94,7 +90,7 @@ export default function BaptismTemplate({ template, data, onRsvpClick }: Baptism
           <div className="relative my-4 py-6 px-4 w-full flex flex-col items-center">
             {/* The Child's Name */}
             <SacredFadeIn delay={0.7}>
-              <h1 className="text-5xl sm:text-6xl md:text-7xl font-light tracking-tight leading-tight mb-2" style={{color: invitationData.textColor}}>
+              <h1 className="font-script text-5xl sm:text-6xl md:text-7xl font-light tracking-tight leading-tight mb-2" style={{color: invitationData.textColor}}>
                 {invitationData.heroNames}
               </h1>
             </SacredFadeIn>
@@ -104,15 +100,18 @@ export default function BaptismTemplate({ template, data, onRsvpClick }: Baptism
           <SacredFadeIn delay={1.0}>
             <div className="mt-6 flex flex-col items-center">
               <div className="h-px w-16 mb-4" style={{ backgroundColor: invitationData.primaryColor, opacity: 0.5 }} />
-              <p className="text-xl sm:text-2xl tracking-wide font-light" style={{ color: invitationData.textColor }}>
-                {date}
-              </p>
+              {date && (
+                <p className="text-xl sm:text-2xl tracking-wide font-light" style={{ color: invitationData.textColor }}>
+                  {date}
+                </p>
+              )}
               <div className="h-px w-16 mt-4 mb-6" style={{ backgroundColor: invitationData.primaryColor, opacity: 0.5 }} />
               <AddToCalendar
                 event={getCalendarEventFromData(invitationData)}
                 primaryColor={invitationData.primaryColor}
                 textColor={invitationData.textColor}
                 variant="outline"
+                className="min-h-11 font-sans text-sm whitespace-nowrap"
               />
             </div>
           </SacredFadeIn>
@@ -132,12 +131,14 @@ export default function BaptismTemplate({ template, data, onRsvpClick }: Baptism
             <span className="text-xs uppercase tracking-[0.3em] font-sans font-medium block mb-2" style={{ color: invitationData.primaryColor }}>
               Agenda del Día
             </span>
-            <h3 className="text-2xl font-light italic">{invitationData.timelineTitle}</h3>
+            <h3 className="font-script text-2xl font-light italic">{invitationData.timelineTitle}</h3>
           </div>
         </SacredFadeIn>
 
         <div className="relative border-l-2 ml-4 pl-6 space-y-12" style={{ borderColor: `${invitationData.primaryColor}30` }}>
-          {invitationData.timelineItems?.map((item: TimelineItem, index: number) => (
+          {invitationData.timelineItems?.map((item: TimelineItem, index: number) => {
+            const itemMapLink = toMapLink(item.mapLink);
+            return (
             <div key={index} className="relative">
               {/* Custom Watercolor Leaf Bullet Node */}
               <div 
@@ -151,18 +152,18 @@ export default function BaptismTemplate({ template, data, onRsvpClick }: Baptism
                 <span className="font-sans text-xs font-bold tracking-wider uppercase block mb-1" style={{ color: invitationData.textColor }}>
                   {item.time}
                 </span>
-                <h4 className="text-3xl font-medium tracking-tight mb-1" style={{ color: invitationData.textColor }}>
+                <h4 className="font-script text-3xl font-medium tracking-tight mb-1" style={{ color: invitationData.textColor }}>
                   {item.title}
                 </h4>
                 <p className="text-1xl font-light opacity-90 leading-relaxed">
                   {item.location}
                 </p>
-                {item.mapLink && (
+                {itemMapLink && (
                   <a
-                    href={normalizeExternalUrl(item.mapLink)}
+                    href={itemMapLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 px-4 py-1 rounded-full font-sans text-xs tracking-widest uppercase border active:bg-stone-50 transition-colors shadow-sm inline-block"
+                    className="mt-4 px-5 py-3 min-h-11 rounded-full font-sans text-xs tracking-widest uppercase border active:bg-stone-50 active:scale-95 transition-all shadow-sm inline-flex items-center justify-center"
                     style={{ borderColor: invitationData.primaryColor, color: invitationData.primaryColor }}
                   >
                     Ver en Mapa
@@ -170,7 +171,8 @@ export default function BaptismTemplate({ template, data, onRsvpClick }: Baptism
                 )}
               </SacredFadeIn>
             </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
@@ -185,7 +187,7 @@ export default function BaptismTemplate({ template, data, onRsvpClick }: Baptism
               <h3 className="text-3xl font-light mb-10" style={{ fontFamily: "'Sofia', 'Great Vibes', cursive, serif", color: invitationData.textColor }}>
                 {invitationData.parentsSectionTitle || 'Mis Padres'}
               </h3>
-              <div className="text-2xl flex flex-col gap-2">
+              <div className="font-script text-2xl flex flex-col gap-2">
                 {invitationData.partner1Parents?.map((name: string, index: number) => (
                   <p key={`p1-${index}`} className="text-1xl font-normal" style={{ color: invitationData.textColor }}>{name}</p>
                 ))}
@@ -211,8 +213,8 @@ export default function BaptismTemplate({ template, data, onRsvpClick }: Baptism
 
             <div className="flex flex-col gap-8">
               {invitationData.godparents?.map((godparent: Godparent, index: number) => (
-                <div key={index} className="text-2xl p-4 rounded-2xl bg-[#FCFBF7] border border-dashed" style={{ borderColor: `${invitationData.primaryColor}40` }}>
-                  <p className="text-[10px] uppercase tracking-widest font-sans font-semibold mb-1" style={{ color: invitationData.textColor }}>{godparent.role}</p>
+                <div key={index} className="font-script text-2xl p-4 rounded-2xl bg-[#FCFBF7] border border-dashed" style={{ borderColor: `${invitationData.primaryColor}40` }}>
+                  <p className="text-xs uppercase tracking-widest font-sans font-semibold mb-1" style={{ color: invitationData.textColor }}>{godparent.role}</p>
                   <p className="text-1xl font-normal" style={{ color: invitationData.textColor }}>{godparent.name}</p>
                 </div>
               ))}
@@ -222,7 +224,7 @@ export default function BaptismTemplate({ template, data, onRsvpClick }: Baptism
       </section>
 
       {/* Map Section */}
-      {mapSrc && (
+      {(venueMap.embedSrc || venueMap.address || invitationData.locationName) && (
         <section className="py-16 px-6 bg-white relative z-10">
           <div className="max-w-md mx-auto p-8 rounded-3xl border relative bg-white shadow-lg" style={{ borderColor: `${invitationData.primaryColor}40` }}>
             <div className="absolute top-3 left-3 w-3 h-3 border-t border-l" style={{ borderColor: invitationData.primaryColor }} />
@@ -236,30 +238,30 @@ export default function BaptismTemplate({ template, data, onRsvpClick }: Baptism
                 <h3 className="text-3xl font-light italic" style={{ fontFamily: "'Sofia', 'Great Vibes', cursive, serif" }}>
                   {invitationData.locationName}
                 </h3>
-                <p className="text-sm mt-2 opacity-80">
-                  {invitationData.mainVenueAddress}
-                </p>
-                <a
-                  href={googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 px-6 py-2 rounded-full font-sans text-xs tracking-widest uppercase border active:bg-stone-50 transition-colors shadow-sm inline-block"
-                  style={{ borderColor: invitationData.primaryColor, color: invitationData.primaryColor }}
-                >
-                  Open in Maps
-                </a>
+                {venueMap.address && (
+                  <p className="text-sm mt-2 opacity-80">
+                    {venueMap.address}
+                  </p>
+                )}
+                {venueMap.openUrl && (
+                  <a
+                    href={venueMap.openUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 px-6 py-3 min-h-11 rounded-full font-sans text-xs tracking-widest uppercase border active:bg-stone-50 active:scale-95 transition-all shadow-sm inline-flex items-center justify-center"
+                    style={{ borderColor: invitationData.primaryColor, color: invitationData.primaryColor }}
+                  >
+                    Abrir en Maps
+                  </a>
+                )}
               </SacredFadeIn>
-              <SacredFadeIn delay={0.2}>
-                <div className="mt-8 aspect-video w-full rounded-2xl overflow-hidden">
-                  <iframe
-                    width="100%"
-                    height="100%"
-                    style={{ border: 0, filter: 'grayscale(80%)' }}
-                    loading="lazy"
-                    src={mapSrc}
-                  />
-                </div>
-              </SacredFadeIn>
+              {venueMap.embedSrc && (
+                <SacredFadeIn delay={0.2}>
+                  <div className="mt-8 aspect-video w-full rounded-2xl overflow-hidden [&>iframe]:grayscale-[80%]">
+                    <MapEmbed src={venueMap.embedSrc} accentColor={invitationData.primaryColor} />
+                  </div>
+                </SacredFadeIn>
+              )}
             </div>
           </div>
         </section>
@@ -284,7 +286,7 @@ export default function BaptismTemplate({ template, data, onRsvpClick }: Baptism
       </section>
       
       {/* Gift Registry Section */}
-      {invitationData.giftRegistryUrl && (
+      {giftRegistryUrl && (
         <section className="py-16 px-6 text-center relative z-10" style={{ backgroundColor: invitationData.backgroundColor }}>
           <SacredFadeIn>
             <div className="max-w-sm mx-auto p-8 rounded-3xl border relative bg-white shadow-sm" style={{ borderColor: `${invitationData.primaryColor}40` }}>
@@ -299,10 +301,10 @@ export default function BaptismTemplate({ template, data, onRsvpClick }: Baptism
                 {invitationData.giftMessage || 'Tu presencia es nuestro mayor regalo, pero si deseas tener un detalle, puedes ver nuestras sugerencias aquí:'}
               </p>
               <a
-                href={invitationData.giftRegistryUrl}
+                href={giftRegistryUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 px-6 py-2 rounded-full font-sans text-xs tracking-widest uppercase border active:bg-stone-50 transition-colors shadow-sm inline-block"
+                className="mt-4 px-6 py-3 min-h-11 rounded-full font-sans text-xs tracking-widest uppercase border active:bg-stone-50 active:scale-95 transition-all shadow-sm inline-flex items-center justify-center"
                 style={{ borderColor: invitationData.primaryColor, color: invitationData.primaryColor }}
               >
                 {invitationData.giftButtonText || 'Ver Mesa de Regalos'}

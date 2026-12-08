@@ -8,6 +8,9 @@ import { MapPinIcon, CalendarIcon, SparklesIcon } from "@heroicons/react/24/outl
 import { RsvpTrigger } from './shared/RsvpTrigger';
 import { AddToCalendar } from './shared/AddToCalendar';
 import { getCalendarEventFromData } from '@/lib/calendar';
+import { formatEventDate, formatEventTime } from '@/lib/format';
+import { getVenueMap, toMapLink } from '@/lib/links';
+import { MapEmbed } from './shared/MapEmbed';
 
 // A reusable fade-in component for modern animations
 function FadeIn({
@@ -54,9 +57,17 @@ export default function ModernEventTemplate({
   const backgroundColor = invitationData.backgroundColor || '#f8fafc'; // slate-50
   const textColor = invitationData.textColor || '#1e293b'; // slate-800
 
-  const mapSrc = invitationData.mainVenueAddress
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(invitationData.mainVenueAddress)}&t=&z=13&ie=UTF8&iwloc=&output=embed`
-    : "";
+  const venue = getVenueMap({
+    address: invitationData.mainVenueAddress as string | undefined,
+    mapUrl: invitationData.mainVenueMapUrl as string | undefined,
+    name: invitationData.locationName as string | undefined,
+    city: invitationData.venue_city as string | undefined,
+  });
+  const mapSrc = venue.embedSrc;
+
+  const eventDateText = formatEventDate(invitationData.event_date as string | undefined);
+  const eventTimeText = formatEventTime(invitationData.event_date as string | undefined);
+  const whenText = [eventDateText, eventTimeText].filter(Boolean).join(' · ');
 
   return (
     <div
@@ -81,17 +92,17 @@ export default function ModernEventTemplate({
         <div className="relative z-10 max-w-3xl mx-auto">
           <FadeIn>
             <h2 className="text-lg font-semibold tracking-widest uppercase" style={{ color: primaryColor }}>
-              {invitationData.heroTitle || "You're Invited"}
+              {invitationData.heroTitle || "¡Estás invitado!"}
             </h2>
           </FadeIn>
           <FadeIn delay={0.1}>
             <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight my-6 text-slate-900">
-              {invitationData.heroNames || "Modern Event Celebration"}
+              {invitationData.heroNames || "Celebración Especial"}
             </h1>
           </FadeIn>
           <FadeIn delay={0.2}>
             <p className="text-lg md:text-xl max-w-2xl mx-auto text-slate-600">
-              {invitationData.eventDescription || "Join us for a special celebration filled with joy, laughter, and unforgettable moments."}
+              {invitationData.eventDescription || "Acompáñanos a una celebración especial llena de alegría, risas y momentos inolvidables."}
             </p>
           </FadeIn>
           {invitationData.event_date && (
@@ -122,25 +133,38 @@ export default function ModernEventTemplate({
         <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-12 items-center">
             <FadeIn>
                 <div className="space-y-8">
+                    {whenText && (
                     <div className="flex gap-6">
                         <div className="w-12 h-12 rounded-full flex-shrink-0 flex items-center justify-center" style={{backgroundColor: `${primaryColor}15`}}>
                             <CalendarIcon className="w-6 h-6" style={{color: primaryColor}}/>
                         </div>
                         <div>
-                            <h3 className="text-xl font-bold text-slate-900 mb-1">Cuando</h3>
-                            <p className="text-slate-600 text-lg">
-                                {invitationData.event_date ? new Date(invitationData.event_date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'TBD'}
+                            <h3 className="text-xl font-bold text-slate-900 mb-1">Cuándo</h3>
+                            <p className="text-slate-600 text-lg first-letter:uppercase">
+                                {whenText}
                             </p>
                         </div>
                     </div>
+                    )}
                     <div className="flex gap-6">
                         <div className="w-12 h-12 rounded-full flex-shrink-0 flex items-center justify-center" style={{backgroundColor: `${primaryColor}15`}}>
                             <MapPinIcon className="w-6 h-6" style={{color: primaryColor}}/>
                         </div>
                         <div>
-                            <h3 className="text-xl font-bold text-slate-900 mb-1">Donde</h3>
-                            <p className="text-slate-600 text-lg">{invitationData.locationName || 'My House'}</p>
-                            <p className="text-slate-500">{invitationData.mainVenueAddress}</p>
+                            <h3 className="text-xl font-bold text-slate-900 mb-1">Dónde</h3>
+                            <p className="text-slate-600 text-lg">{invitationData.locationName || 'Por confirmar'}</p>
+                            {venue.address && <p className="text-slate-500">{venue.address}</p>}
+                            {venue.openUrl && (
+                                <a
+                                    href={venue.openUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center min-h-11 py-3 text-sm font-semibold hover:opacity-80 active:opacity-60 transition-opacity"
+                                    style={{ color: primaryColor }}
+                                >
+                                    Abrir en Maps
+                                </a>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -148,13 +172,7 @@ export default function ModernEventTemplate({
             {mapSrc && (
                 <FadeIn delay={0.1}>
                     <div className="w-full aspect-[4/3] bg-slate-200 rounded-2xl overflow-hidden border-4 border-white shadow-lg">
-                        <iframe
-                        width="100%"
-                        height="100%"
-                        style={{ border: 0 }}
-                        loading="lazy"
-                        src={mapSrc}
-                        />
+                        <MapEmbed src={mapSrc} accentColor={primaryColor} />
                     </div>
                 </FadeIn>
             )}
@@ -166,11 +184,13 @@ export default function ModernEventTemplate({
         <section className="py-20 md:py-28 px-6 bg-slate-100">
           <div className="max-w-4xl mx-auto">
             <FadeIn>
-              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 text-center mb-12">Event Schedule</h2>
+              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 text-center mb-12">Itinerario</h2>
             </FadeIn>
             <div className="space-y-8 relative border-l-2 border-indigo-200 ml-4">
               {invitationData.timelineItems.map(
-                (item: TimelineItem, index: number) => (
+                (item: TimelineItem, index: number) => {
+                  const itemMapLink = toMapLink(item.mapLink);
+                  return (
                   <FadeIn key={index} delay={index * 0.1}>
                     <div className="pl-8 relative">
                         <div className="absolute -left-[11px] top-1 w-5 h-5 rounded-full" style={{backgroundColor: primaryColor, border: `4px solid ${backgroundColor}`}}></div>
@@ -183,20 +203,21 @@ export default function ModernEventTemplate({
                         <p className="text-slate-600">
                             {item.location}
                         </p>
-                        {item.mapLink && (
+                        {itemMapLink && (
                             <a
-                                href={item.mapLink}
+                                href={itemMapLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-block mt-2 px-4 py-2 text-sm font-medium rounded-md"
+                                className="inline-flex items-center min-h-11 mt-2 px-4 py-3 text-sm font-medium rounded-md hover:opacity-90 active:scale-95 transition"
                                 style={{ backgroundColor: primaryColor, color: invitationData.buttonTextColor || 'white' }}
                             >
-                                Ubicacion
+                                Ubicación
                             </a>
                         )}
                     </div>
                   </FadeIn>
-                ),
+                  );
+                },
               )}
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { finalizeSlug, getSlugProblem } from '@/lib/slug';
 // src/app/api/invitations/route.ts
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
@@ -68,16 +69,10 @@ export async function POST(request: Request) {
   let sanitizedSlug;
 
   if (slug) {
-    sanitizedSlug = sanitizeSlug(slug);
+    sanitizedSlug = finalizeSlug(slug);
 
-    const RESERVED_SLUGS = [
-        'contact', 'dashboard', 'how-it-works', 'pricing', 'templates', 'editor',
-        'api', 'auth', 'rsvp', 'invite', 'print', 'sitemap.xml', 'viewer', 'public',
-        '_next', 'favicon.ico', 'sw.js'
-    ];
-
-    if (RESERVED_SLUGS.includes(sanitizedSlug)) {
-        return NextResponse.json({ error: 'This is a reserved name and cannot be used as an invitation link.' }, { status: 409 });
+    if (getSlugProblem(sanitizedSlug) === 'reserved') {
+        return NextResponse.json({ error: 'Este enlace está reservado. Elige otro.' }, { status: 409 });
     }
 
     const { data: slugConflict, error: slugError } = await supabase
@@ -133,10 +128,3 @@ export async function POST(request: Request) {
   return NextResponse.json({ success: true, invitation: { id: data.id } });
 }
 
-function sanitizeSlug(slug: string): string {
-  return slug
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]/g, '')
-    .slice(0, 50);
-}

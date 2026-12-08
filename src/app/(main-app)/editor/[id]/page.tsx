@@ -1,13 +1,14 @@
 // src/app/editor/[id]/page.tsx
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'react-hot-toast';
 import { useParams, useRouter } from 'next/navigation';
 import { templateConfig } from '@/lib/templateConfig';
-import TemplateRenderer from '@/components/TemplateRenderer';
+import PhonePreview from '@/components/editor/PhonePreview';
 import { TemplateConfig } from '@/lib/custom_types';
 import { EditorData } from '@/lib/custom_types';
-import EditorForm from '@/components/editor/EditorForm';
+import EditorForm, { type SaveStatus } from '@/components/editor/EditorForm';
 import { EyeIcon, PencilSquareIcon } from '@heroicons/react/24/outline';
 
 // Helper to safely parse JSON responses
@@ -21,6 +22,15 @@ async function safeJsonParse(response: Response) {
   }
 }
 
+const AUTOSAVE_DELAY_MS = 1200;
+
+// The slug is saved on its own (see SlugEditor) so half-typed links never go live.
+function serializeData(data: EditorData) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { slug, ...rest } = data;
+  return JSON.stringify(rest);
+}
+
 export default function EditorPage() {
   const params = useParams();
   const router = useRouter();
@@ -29,10 +39,14 @@ export default function EditorPage() {
   const [invitationData, setInvitationData] = useState<EditorData | null>(null);
   const [template, setTemplate] = useState<TemplateConfig | null>(null);
   const [templateId, setTemplateId] = useState<string>('');
+  const [savedSlug, setSavedSlug] = useState('');
   const [loading, setLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'editor' | 'preview'>('editor');
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
+  const [saveError, setSaveError] = useState('');
+  const lastSavedRef = useRef<string>('');
+  const inFlightRef = useRef<Promise<boolean> | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -41,25 +55,22 @@ export default function EditorPage() {
       try {
         setLoading(true);
         const response = await fetch(`/api/invitations/${id}`);
-        if (!response.ok) { throw new Error('Invitation not found.'); }
-        
+        if (!response.ok) { throw new Error('No encontramos esta invitación.'); }
+
         const inv = await safeJsonParse(response);
-        if (!inv) { throw new Error('Failed to read invitation data.'); }
-        
+        if (!inv) { throw new Error('No se pudieron leer los datos de la invitación.'); }
+
         const templateConf = templateConfig[inv.template];
-        if (!templateConf) { throw new Error('Template configuration not found.'); }
-        
-        const data = inv.data || {};
-        
-        setInvitationData({ ...data, slug: inv.slug });
+        if (!templateConf) { throw new Error('No se encontró la plantilla.'); }
+
+        const data = { ...(inv.data || {}), slug: inv.slug };
+        lastSavedRef.current = serializeData(data);
+        setInvitationData(data);
+        setSavedSlug(inv.slug || '');
         setTemplate(templateConf);
         setTemplateId(inv.template);
       } catch (e: unknown) {
-        if (e instanceof Error) {
-          setError(e.message);
-        } else {
-          setError('An unknown error occurred.');
-        }
+        setError(e instanceof Error ? e.message : 'Ocurrió un error inesperado.');
       } finally {
         setLoading(false);
       }
@@ -68,88 +79,150 @@ export default function EditorPage() {
     fetchInvitation();
   }, [id]);
 
-  const handleSave = async () => {
-    setIsSaving(true);
+  const saveData = useCallback(async (data: EditorData): Promise<boolean> => {
+    const serialized = serializeData(data);
+    if (serialized === lastSavedRef.current) {
+      setSaveStatus('saved');
+      return true;
+    }
+    setSaveStatus('saving');
     try {
       const response = await fetch(`/api/invitations/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: invitationData, slug: invitationData?.slug }),
+        body: JSON.stringify({ data }),
       });
-
       if (!response.ok) {
-        const errorData = await safeJsonParse(response);
-        throw new Error(errorData?.details || 'Failed to save invitation.');
+        const body = await safeJsonParse(response);
+        throw new Error(body?.error || 'No se pudo guardar.');
       }
-      
-      // Optionally show a toast message here
-      
-      setTimeout(() => {
-        router.push('/dashboard');
-      }, 1000);
-
+      lastSavedRef.current = serialized;
+      setSaveStatus('saved');
+      setSaveError('');
+      return true;
     } catch (e: unknown) {
-      if (e instanceof Error) {
-        alert(`Error: ${e.message}`);
-      } else {
-        alert('An unknown error occurred');
-      }
-      setIsSaving(false);
+      setSaveStatus('error');
+      setSaveError(e instanceof Error ? e.message : 'No se pudo guardar.');
+      return false;
+    }
+  }, [id]);
+
+  const flushSave = useCallback(async () => {
+    if (inFlightRef.current) await inFlightRef.current;
+    if (!invitationData) return true;
+    inFlightRef.current = saveData(invitationData);
+    const ok = await inFlightRef.current;
+    inFlightRef.current = null;
+    return ok;
+  }, [invitationData, saveData]);
+
+  // Debounced autosave whenever the content changes
+  useEffect(() => {
+    if (!invitationData || serializeData(invitationData) === lastSavedRef.current) return;
+    setSaveStatus('pending');
+    const timer = setTimeout(() => { void flushSave(); }, AUTOSAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [invitationData, flushSave]);
+
+  // Warn before closing the tab with unsaved changes
+  useEffect(() => {
+    if (saveStatus !== 'pending' && saveStatus !== 'saving' && saveStatus !== 'error') return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [saveStatus]);
+
+  const handleSaveSlug = async (slug: string): Promise<string | null> => {
+    if (!invitationData) return 'No hay datos para guardar.';
+    try {
+      const response = await fetch(`/api/invitations/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: invitationData, slug }),
+      });
+      const body = await safeJsonParse(response);
+      if (!response.ok) return body?.error || 'No se pudo guardar el enlace.';
+      const newSlug = body?.slug || slug;
+      lastSavedRef.current = serializeData(invitationData);
+      setSavedSlug(newSlug);
+      setInvitationData((current: EditorData | null) => (current ? { ...current, slug: newSlug } : current));
+      toast.success('Enlace actualizado');
+      return null;
+    } catch {
+      return 'No se pudo guardar el enlace. Revisa tu conexión.';
     }
   };
 
-  if (loading) return <div className="flex items-center justify-center h-screen">Loading Editor...</div>;
-  if (error) return <div className="flex items-center justify-center h-screen">Error: {error}</div>;
-  if (!invitationData || !template) return <div className="flex items-center justify-center h-screen">Could not load invitation data.</div>;
+  const handleDone = async () => {
+    const ok = await flushSave();
+    if (ok) {
+      router.push('/dashboard');
+    } else {
+      toast.error('No pudimos guardar tus últimos cambios. Intenta de nuevo.');
+    }
+  };
 
-  const rendererKey = `${templateId}-${JSON.stringify(invitationData)}`;
+  if (loading) return <div className="flex items-center justify-center h-[calc(100dvh-5rem)] text-gray-500">Cargando editor…</div>;
+  if (error) return <div className="flex items-center justify-center h-[calc(100dvh-5rem)] text-gray-700">{error}</div>;
+  if (!invitationData || !template) return <div className="flex items-center justify-center h-[calc(100dvh-5rem)] text-gray-700">No se pudo cargar la invitación.</div>;
 
   return (
     <>
-      <div className="bg-gray-100 h-[calc(100dvh-5rem)] overflow-hidden">
+      <div className="bg-gray-100 h-[calc(100dvh-5rem)] overflow-hidden flex flex-col">
         {/* Mobile view toggle */}
-        <div className="md:hidden fixed bottom-4 right-4 z-20 flex gap-2">
-          <button
-            onClick={() => setViewMode('editor')}
-            className={`p-4 rounded-full shadow-lg ${viewMode === 'editor' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700'}`}
-          >
-            <PencilSquareIcon className="w-6 h-6" />
-          </button>
-          <button
-            onClick={() => setViewMode('preview')}
-            className={`p-4 rounded-full shadow-lg ${viewMode === 'preview' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700'}`}
-          >
-            <EyeIcon className="w-6 h-6" />
-          </button>
+        <div className="md:hidden shrink-0 p-2 bg-white border-b border-gray-200">
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-gray-100 p-1" role="tablist" aria-label="Modo del editor">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'editor'}
+              onClick={() => setViewMode('editor')}
+              className={`flex min-h-10 items-center justify-center gap-2 rounded-full text-sm font-semibold transition ${viewMode === 'editor' ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-600'}`}
+            >
+              <PencilSquareIcon className="w-5 h-5" />
+              Editar
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'preview'}
+              onClick={() => setViewMode('preview')}
+              className={`flex min-h-10 items-center justify-center gap-2 rounded-full text-sm font-semibold transition ${viewMode === 'preview' ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-600'}`}
+            >
+              <EyeIcon className="w-5 h-5" />
+              Vista previa
+            </button>
+          </div>
         </div>
 
-        <div className="max-w-screen-2xl mx-auto h-full md:grid md:grid-cols-3 lg:grid-cols-2 gap-6 md:p-4">
+        <div className="max-w-screen-2xl w-full mx-auto flex-1 min-h-0 md:grid md:grid-cols-3 lg:grid-cols-2 gap-6 md:p-4">
           <div className={`md:col-span-1 lg:col-span-1 h-full min-h-0 ${viewMode !== 'editor' && 'hidden md:block'}`}>
             <div className="h-full bg-white shadow-lg md:rounded-2xl overflow-hidden">
-              <EditorForm 
+              <EditorForm
                 data={invitationData}
                 onDataChange={setInvitationData}
-                onSave={handleSave}
                 template={template}
-                viewMode={viewMode}
-                onViewModeChange={setViewMode}
-                isSaving={isSaving}
+                invitationId={id}
+                savedSlug={savedSlug}
+                onSaveSlug={handleSaveSlug}
+                saveStatus={saveStatus}
+                saveError={saveError}
+                onRetrySave={() => { void flushSave(); }}
+                onDone={handleDone}
               />
             </div>
           </div>
           <div className={`md:col-span-2 lg:col-span-1 h-full min-h-0 flex items-center justify-center ${viewMode !== 'preview' && 'hidden md:flex'}`}>
-            <div className="w-full h-full flex items-center justify-center p-4 md:p-0">
-              <div className="h-full max-h-[92dvh] aspect-[9/19.5] bg-white rounded-[40px] shadow-2xl p-2 overflow-hidden ring-4 ring-gray-300">
-                <div className="h-full w-full overflow-y-auto rounded-[30px]">
-                  <TemplateRenderer 
-                    key={rendererKey}
-                    templateId={templateId} 
-                    template={template} 
-                    data={invitationData} 
-                    invitationId={id}
-                  />
-                </div>
-              </div>
+            <div className="w-full h-full p-3 md:p-0">
+              <PhonePreview
+                templateId={templateId}
+                data={invitationData}
+                invitationId={id}
+                slug={savedSlug || undefined}
+              />
             </div>
           </div>
         </div>

@@ -128,7 +128,7 @@ export default function AnimatedInvitation({ invitation }: AnimatedInvitationPro
 
         <div className="z-10 text-white">
           <motion.h1
-            className="text-5xl md:text-6xl font-serif mb-4"
+            className="text-5xl md:text-6xl font-script mb-4"
             variants={titleVariants}
           >
             {invitation.title}

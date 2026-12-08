@@ -134,7 +134,7 @@ export default function AudioUploader({ onAudioUploaded, className = '' }: Audio
                 <p className="text-xs font-bold text-slate-800">
                   Haz clic para subir o arrastra tu archivo de audio
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Archivos MP3, M4A o WAV (máximo 25 MB)
                 </p>
               </div>

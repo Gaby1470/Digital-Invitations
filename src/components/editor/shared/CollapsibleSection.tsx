@@ -29,7 +29,9 @@ export default function CollapsibleSection({ title, children, isOpen = true, onT
   return (
     <div className="border-b border-gray-200">
       <button
+        type="button"
         onClick={handleToggle}
+        aria-expanded={isSectionOpen}
         className="w-full flex justify-between items-center p-4 sm:p-6 focus:outline-none"
       >
         <h3 className="text-lg sm:text-xl font-semibold text-gray-900">{title}</h3>

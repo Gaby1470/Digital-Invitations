@@ -41,7 +41,7 @@ export default function Lightbox({ isOpen, onClose, imageUrl }: LightboxProps) {
             exit={{ opacity: 0, scale: 0.5 }}
             onClick={onClose}
             className="absolute top-4 right-4 text-white bg-black bg-opacity-40 rounded-full p-2 hover:bg-opacity-60 transition-colors"
-            aria-label="Close image view"
+            aria-label="Cerrar imagen"
           >
             <X size={24} />
           </motion.button>

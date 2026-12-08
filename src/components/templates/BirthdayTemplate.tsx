@@ -8,6 +8,10 @@ import confetti from 'canvas-confetti';
 import { RsvpTrigger } from "./shared/RsvpTrigger";
 import { AddToCalendar } from './shared/AddToCalendar';
 import { getCalendarEventFromData } from '@/lib/calendar';
+import { formatEventDate } from '@/lib/format';
+import { getVenueMap } from '@/lib/links';
+import { MapEmbed } from './shared/MapEmbed';
+import { CarouselDots } from './shared/CarouselDots';
 
 function PopIn({ children, delay = 0 }: { children: React.ReactNode, delay?: number }) {
   const ref = useRef(null);
@@ -63,9 +67,14 @@ export default function BirthdayTemplate({ template, data, onRsvpClick }: Birthd
   const invitationData = { ...defaultData, ...data };
   const theme = invitationData.theme || 'default';
 
-  const mapSrc = invitationData.location
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(invitationData.location)}&t=&z=13&ie=UTF8&iwloc=&output=embed`
-    : "";
+  const venue = getVenueMap({
+    address: invitationData.location as string | undefined,
+    mapUrl: invitationData.mainVenueMapUrl as string | undefined,
+    name: invitationData.locationName as string | undefined,
+    city: invitationData.venue_city as string | undefined,
+  });
+  const mapSrc = venue.embedSrc;
+  const hasEventDate = Boolean(formatEventDate(invitationData.event_date as string | undefined));
 
   useEffect(() => {
     // Left burst closer to top corner
@@ -90,26 +99,27 @@ export default function BirthdayTemplate({ template, data, onRsvpClick }: Birthd
       card: '#1E40AF', // royal superhero blue
       text: '#FDE047', // bright comic yellow
       accent: '#FFFFFF',
-      pattern: 'opacity-15 bg-[url("https://www.transparenttextures.com/patterns/pow-star.png")]'
+      pattern: 'opacity-15 bg-[radial-gradient(circle,_#ffffff_1.5px,_transparent_2px)] bg-[length:18px_18px]'
     },
     boho: {
       bg: '#F5EBE6', 
       card: '#E4D4C8',
       text: '#6B4423',
       accent: '#4A5D4E',
-      pattern: 'opacity-10 bg-[url("https://www.transparenttextures.com/patterns/leaves.png")]'
+      pattern: 'opacity-10 bg-[radial-gradient(circle,_#6B4423_1px,_transparent_1.5px)] bg-[length:16px_16px]'
     },
     default: {
       bg: invitationData.backgroundColor || '#4F46E5',
       card: '#FFFFFF',
       text: invitationData.textColor || '#1F2937',
       accent: invitationData.primaryColor || '#4F46E5',
-      pattern: 'opacity-10 bg-[url("https://www.transparenttextures.com/patterns/confetti.png")]'
+      pattern: 'opacity-15 bg-[radial-gradient(circle_at_25%_25%,_#ffffff_2px,_transparent_2.5px),radial-gradient(circle_at_75%_70%,_#ffffff_1.5px,_transparent_2px)] bg-[length:28px_28px]'
     }
   };
   
   const currentTheme = themeClasses[theme as keyof typeof themeClasses] || themeClasses.default;
   const gallery = invitationData.galleryImages || [];
+  const galleryRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className={`w-full min-h-screen overflow-x-hidden ${font} relative pb-16`} style={{ backgroundColor: currentTheme.bg }}>
@@ -125,7 +135,7 @@ export default function BirthdayTemplate({ template, data, onRsvpClick }: Birthd
         >
           <div className="inline-block px-4 py-1.5 rounded-full bg-white/20 backdrop-blur-md mb-5 border border-white/20 shadow-sm">
             <p className="text-white font-bold tracking-[0.15em] uppercase text-xs">
-              {invitationData.heroTitle || "You're Invited!"}
+              {invitationData.heroTitle || "¡Estás invitado!"}
             </p>
           </div>
           
@@ -138,7 +148,7 @@ export default function BirthdayTemplate({ template, data, onRsvpClick }: Birthd
             transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
             className="mt-4 text-lg sm:text-2xl font-bold text-white/95 italic tracking-wide"
           >
-            Ven a divertirte conmigo!!!
+            ¡Ven a divertirte conmigo!
           </motion.div>
         </motion.div>
       </section>
@@ -148,7 +158,7 @@ export default function BirthdayTemplate({ template, data, onRsvpClick }: Birthd
         <section className="py-4 relative z-10 max-w-md mx-auto -mt-8">
           <PopIn>
             {/* FIX: Removed 'justify-center' and added 'justify-start' to fix the scroll clipping */}
-            <div className="flex justify-start gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-6 px-4">
+            <div ref={galleryRef} className="flex justify-start gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-6 px-4">
               {gallery.map((src: string, index: number) => (
                 <motion.div
                   key={index}
@@ -159,27 +169,30 @@ export default function BirthdayTemplate({ template, data, onRsvpClick }: Birthd
                   <div className="aspect-square w-full overflow-hidden rounded-xl bg-neutral-50 relative">
                     <Image 
                       src={src} 
-                      alt={`Birthday portrait memory ${index + 1}`} 
+                      alt={`Recuerdo de cumpleaños ${index + 1}`} 
                       fill
+                      sizes="210px"
+                      priority={index === 0}
                       className="object-cover" 
                     />
                   </div>
-                  <div className="mt-3 text-center font-mono text-[9px] text-neutral-400 uppercase tracking-widest font-bold">
+                  <div className="mt-3 text-center font-mono text-xs text-neutral-400 uppercase tracking-widest font-bold">
                     🎉 Recuerdos {index + 1}
                   </div>
                 </motion.div>
               ))}
             </div>
+            <CarouselDots containerRef={galleryRef} count={gallery.length} color={theme === 'boho' ? currentTheme.accent : '#FFFFFF'} className="mt-4" />
           </PopIn>
         </section>
       )}
 
       {/* Date Block: Modular Visual Calendar Card */}
-      {invitationData.event_date && (
+      {hasEventDate && (
         <section className="py-6 px-6 relative z-10 max-w-sm mx-auto">
           <PopIn>
             <div className="w-full bg-white/10 backdrop-blur-md p-6 rounded-[2rem] border border-white/20 shadow-md text-center">
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] mb-4 text-white/70">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] mb-4 text-white/70">
                 ¿Cuándo y Dónde?
               </p>
               
@@ -187,21 +200,21 @@ export default function BirthdayTemplate({ template, data, onRsvpClick }: Birthd
               <div className="flex items-center justify-center gap-4 text-white mb-4">
                 <div className="text-right flex-1">
                   <p className="text-xs uppercase font-bold opacity-75">
-                    {new Date(invitationData.event_date).toLocaleDateString('en-US', { weekday: 'short' })}
+                    {formatEventDate(invitationData.event_date as string, { weekday: 'short' })}
                   </p>
                   <p className="text-sm font-medium opacity-90">
-                    {new Date(invitationData.event_date).toLocaleDateString('en-US', { month: 'short' })}
+                    {formatEventDate(invitationData.event_date as string, { month: 'short' })}
                   </p>
                 </div>
                 <div className="h-10 w-[1px] bg-white/30" />
                 <div className="text-4xl font-black tracking-tighter">
-                  {new Date(invitationData.event_date).toLocaleDateString('en-US', { day: '2-digit' })}
+                  {formatEventDate(invitationData.event_date as string, { day: '2-digit' })}
                 </div>
                 <div className="h-10 w-[1px] bg-white/30" />
                 <div className="text-left flex-1">
-                  <p className="text-xs uppercase font-bold opacity-75">Year</p>
+                  <p className="text-xs uppercase font-bold opacity-75">Año</p>
                   <p className="text-sm font-medium opacity-90">
-                    {new Date(invitationData.event_date).toLocaleDateString('en-US', { year: 'numeric' })}
+                    {formatEventDate(invitationData.event_date as string, { year: 'numeric' })}
                   </p>
                 </div>
               </div>
@@ -209,7 +222,7 @@ export default function BirthdayTemplate({ template, data, onRsvpClick }: Birthd
               <div className="h-[1px] w-12 bg-white/20 mx-auto my-3" />
               
               <p className="text-base font-bold tracking-tight text-white px-2">
-                {invitationData.location || 'TBA'}
+                {venue.address || (invitationData.locationName as string) || 'Por confirmar'}
               </p>
               
               {invitationData.dateSubtitle && (
@@ -229,15 +242,7 @@ export default function BirthdayTemplate({ template, data, onRsvpClick }: Birthd
 
               {mapSrc && (
                 <div className="mt-4 rounded-xl overflow-hidden border border-white/20 aspect-video">
-                  <iframe
-                    src={mapSrc}
-                    width="100%"
-                    height="100%"
-                    style={{ border: 0 }}
-                    allowFullScreen
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                  ></iframe>
+                  <MapEmbed src={mapSrc} accentColor={theme === 'superhero' ? currentTheme.card : currentTheme.accent} />
                 </div>
               )}
             </div>
@@ -249,7 +254,7 @@ export default function BirthdayTemplate({ template, data, onRsvpClick }: Birthd
       <section className="py-8 px-6 relative z-10 max-w-sm mx-auto">
         <PopIn>
           <h2 className="text-2xl font-black text-center mb-8 uppercase tracking-wide italic" style={{ color: theme === 'superhero' ? currentTheme.text : 'white' }}>
-            {invitationData.timelineTitle || "Party Schedule"}
+            {invitationData.timelineTitle || "Itinerario de la Fiesta"}
           </h2>
         </PopIn>
         
@@ -262,7 +267,7 @@ export default function BirthdayTemplate({ template, data, onRsvpClick }: Birthd
                   {formatTimelineTime(item.time)}
                 </p>
                 <h3 className="text-base font-bold" style={{ color: currentTheme.text }}>{item.title}</h3>
-                <p className="text-[11px] text-neutral-400 font-bold uppercase tracking-wider mt-0.5">{item.location}</p>
+                <p className="text-xs text-neutral-400 font-bold uppercase tracking-wider mt-0.5">{item.location}</p>
               </div>
             </PopIn>
           ))}
@@ -274,7 +279,7 @@ export default function BirthdayTemplate({ template, data, onRsvpClick }: Birthd
         <section className="pb-8 px-6 max-w-sm mx-auto">
           <PopIn>
             <div className="bg-amber-100 p-5 rounded-2xl shadow-sm border-b-4 border-black/5">
-              <h3 className="text-[9px] font-black text-amber-800/60 mb-1 uppercase tracking-wider">{invitationData.parentalNotesTitle || 'Note for Parents'}</h3>
+              <h3 className="text-xs font-black text-amber-800/60 mb-1 uppercase tracking-wider">{invitationData.parentalNotesTitle || 'Nota para los papás'}</h3>
               <p className="text-sm text-amber-900 font-bold leading-relaxed">
                 {invitationData.parentalNotes}
               </p>

@@ -15,32 +15,32 @@ export default function GiftRegistrySection({ data, onFieldChange }: GiftRegistr
     <div className="p-6 space-y-6 bg-white">
       <div className="space-y-2">
         <TextInput
-          label="Título de la Sección de Regalos"
-          placeholder="e.g., Mesa de Regalos"
+          label="Título de la sección de regalos"
+          placeholder="p. ej., Mesa de regalos"
           value={data.giftTitle}
           onChange={(val) => onFieldChange('giftTitle', val)}
         />
       </div>
       <div className="space-y-2">
         <TextareaInput
-          label="Mensaje de la Sección de Regalos"
-          placeholder="e.g., Tu presencia es nuestro mayor regalo..."
+          label="Mensaje de la sección de regalos"
+          placeholder="p. ej., Tu presencia es nuestro mayor regalo..."
           value={data.giftMessage}
           onChange={(val) => onFieldChange('giftMessage', val)}
         />
       </div>
       <div className="space-y-2">
         <TextInput
-          label="Texto del Botón de Regalos"
-          placeholder="e.g., Ver Opciones de Regalo"
+          label="Texto del botón de regalos"
+          placeholder="p. ej., Ver opciones de regalo"
           value={data.giftButtonText}
           onChange={(val) => onFieldChange('giftButtonText', val)}
         />
       </div>
       <div className="space-y-2">
         <TextInput
-          label="URL de la Mesa de Regalos"
-          placeholder="e.g., https://www.amazon.com"
+          label="Enlace de la mesa de regalos"
+          placeholder="p. ej., https://www.amazon.com"
           value={data.giftRegistryUrl}
           onChange={(val) => onFieldChange('giftRegistryUrl', val)}
         />

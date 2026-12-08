@@ -9,7 +9,14 @@ import { Calendar, MapPin, Gift, Sparkles, CheckCircle, ExternalLink } from "luc
 import Image from 'next/image';
 import { RsvpTrigger } from './shared/RsvpTrigger';
 import { AddToCalendar } from './shared/AddToCalendar';
+import { MapEmbed } from './shared/MapEmbed';
 import { getCalendarEventFromData } from '@/lib/calendar';
+import { formatEventDate, formatEventTime } from '@/lib/format';
+import { toExternalUrl, getVenueMap } from '@/lib/links';
+
+// Older invitations were saved with the English default title.
+const LEGACY_HERO_TITLE = 'What will baby bee?';
+const DEFAULT_HERO_TITLE = '¿Qué será, abejita?';
 
 function FadeIn({
   children,
@@ -80,7 +87,7 @@ const FlipCard = ({
           className={`absolute w-full h-full [backface-visibility:hidden] flex items-center justify-center gap-2 rounded-xl p-4 font-bold text-lg border-2 transition-all duration-300 ${
             vote === selection
               ? `${bgColor} ${cardTextColor} ${borderColor} scale-105 shadow-lg`
-              : `${hoverBgColor} ${unselectedTextColor} ${borderColor.replace('500','200')} hover:${hoverBgColor} hover:scale-105`
+              : `${hoverBgColor} ${unselectedTextColor} ${borderColor.replace('500','200')} hover:${hoverBgColor} hover:scale-105 active:scale-95`
           }`}
         >
           {frontContent}
@@ -123,7 +130,9 @@ const GenderRevealBeesTemplate: React.FC<GenderRevealBeesTemplateProps> = ({
     timeSubtitle,
     locationName,
     mainVenueAddress,
-    giftRegistryUrl,
+    mainVenueMapUrl,
+    venue_city,
+    giftRegistryUrl: rawGiftRegistryUrl,
     giftTitle,
     giftMessage,
     giftButtonText,
@@ -136,16 +145,19 @@ const GenderRevealBeesTemplate: React.FC<GenderRevealBeesTemplateProps> = ({
     location,
   } = invitationData;
 
-  const date = event_date ? new Date(event_date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : '';
-  const time = event_date ? new Date(event_date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) : '';
+  const date = formatEventDate(event_date, { weekday: 'long', month: 'long', day: 'numeric' });
+  const time = formatEventTime(event_date);
 
-  const mapQuery = location || mainVenueAddress;
-  const mapSrc = mapQuery
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&t=&z=13&ie=UTF8&iwloc=&output=embed`
-    : "";
-  const mapLink = mapQuery
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`
-    : "#";
+  const venueMap = getVenueMap({
+    address: mainVenueAddress,
+    mapUrl: mainVenueMapUrl,
+    name: locationName || location,
+    city: venue_city,
+  });
+  const giftRegistryUrl = toExternalUrl(rawGiftRegistryUrl);
+
+  const trimmedHeroTitle = typeof heroTitle === 'string' ? heroTitle.trim() : '';
+  const displayHeroTitle = !trimmedHeroTitle || trimmedHeroTitle === LEGACY_HERO_TITLE ? DEFAULT_HERO_TITLE : trimmedHeroTitle;
 
   return (
     <div 
@@ -158,6 +170,7 @@ const GenderRevealBeesTemplate: React.FC<GenderRevealBeesTemplateProps> = ({
         aria-hidden="true"
         width={246}
         height={366}
+        priority
         className="pointer-events-none absolute left-0 top-0 z-0 h-auto w-40 opacity-90 sm:w-64"
       />
       <Image
@@ -174,33 +187,34 @@ const GenderRevealBeesTemplate: React.FC<GenderRevealBeesTemplateProps> = ({
         aria-hidden="true"
         width={484}
         height={329}
+        priority
         className="pointer-events-none absolute right-0 top-0 z-0 h-auto w-56 opacity-90 sm:w-80"
       />
 
       {/* Decorative Bee Elements */}
       <div className="absolute top-1/4 left-4 w-8 h-8 opacity-80 animate-fly">
-        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="Bee" width={32} height={32} />
+        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="" aria-hidden="true" width={32} height={32} />
       </div>
       <div className="absolute top-1/2 right-4 w-12 h-12 opacity-70 animate-fly-reverse" style={{ animationDuration: '12s' }}>
-        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="Bee" width={48} height={48} />
+        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="" aria-hidden="true" width={48} height={48} />
       </div>
        <div className="absolute bottom-1/4 left-10 w-6 h-6 opacity-90 animate-fly" style={{ animationDuration: '8s' }}>
-        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="Bee" width={24} height={24} />
+        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="" aria-hidden="true" width={24} height={24} />
       </div>
       <div className="absolute top-10 right-10 w-10 h-10 opacity-60 animate-fly" style={{ animationDuration: '15s' }}>
-        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="Bee" width={40} height={40} />
+        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="" aria-hidden="true" width={40} height={40} />
       </div>
       <div className="absolute bottom-10 right-1/4 w-8 h-8 opacity-75 animate-fly-reverse" style={{ animationDuration: '9s' }}>
-        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="Bee" width={32} height={32} />
+        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="" aria-hidden="true" width={32} height={32} />
       </div>
       <div className="absolute top-1/3 left-1/3 w-5 h-5 opacity-85 animate-fly" style={{ animationDuration: '7s' }}>
-        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="Bee" width={20} height={20} />
+        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="" aria-hidden="true" width={20} height={20} />
       </div>
       <div className="absolute bottom-2/3 right-1/3 w-7 h-7 opacity-80 animate-fly-reverse" style={{ animationDuration: '11s' }}>
-        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="Bee" width={28} height={28} />
+        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="" aria-hidden="true" width={28} height={28} />
       </div>
       <div className="absolute bottom-1/2 left-1/2 w-9 h-9 opacity-70 animate-fly" style={{ animationDuration: '13s' }}>
-        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="Bee" width={36} height={36} />
+        <Image src="https://ykgyfxtzjedgastsuuaj.supabase.co/storage/v1/object/public/invitation-images/public/gender-reveal/bee.png" alt="" aria-hidden="true" width={36} height={36} />
       </div>
 
       {/* Header Section */}
@@ -211,13 +225,15 @@ const GenderRevealBeesTemplate: React.FC<GenderRevealBeesTemplateProps> = ({
               {parentsNames}
             </h2>
             <h1 
-              className="text-6xl md:text-8xl font-extrabold tracking-tight mt-2 text-white" 
+              className="font-extrabold tracking-tight leading-tight mt-2 break-words"
               style={{
                 fontFamily: "'Fredoka One', cursive",
-                textShadow: `2px 2px 0px ${primaryColor}, 4px 4px 0px rgba(0,0,0,0.1)`
+                fontSize: 'clamp(2.5rem, 11vw, 6rem)',
+                color: '#5b3a0a',
+                textShadow: `0 0 12px rgba(255,255,255,0.9), 2px 2px 0px ${primaryColor}, 3px 3px 0px rgba(255,255,255,0.8)`
               }}
             >
-              {heroTitle}
+              {displayHeroTitle}
             </h1>
             <p className="mt-4 text-2xl font-bold" style={{ color: textColor }}>
               {heroNames}
@@ -239,8 +255,8 @@ const GenderRevealBeesTemplate: React.FC<GenderRevealBeesTemplateProps> = ({
               <Calendar className="w-8 h-8 text-yellow-800" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-yellow-900 uppercase tracking-wider">{date}</h3>
-              <p className="text-3xl font-extrabold mt-1" style={{ color: textColor }}>{time}</p>
+              {date && <h3 className="text-lg font-bold text-yellow-900 uppercase tracking-wider">{date}</h3>}
+              {time && <p className="text-3xl font-extrabold mt-1" style={{ color: textColor }}>{time}</p>}
               <p className="text-sm font-semibold text-yellow-800 mt-2">{timeSubtitle}</p>
               <div className="mt-5 flex justify-center">
                 <AddToCalendar
@@ -264,31 +280,29 @@ const GenderRevealBeesTemplate: React.FC<GenderRevealBeesTemplateProps> = ({
               <h3 className="text-2xl font-extrabold text-yellow-900 leading-tight">
                 {locationName}
               </h3>
-              <p className="text-sm md:text-base font-medium break-words leading-relaxed opacity-80 mt-2" style={{ color: textColor }}>
-                {mainVenueAddress}
-              </p>
+              {venueMap.address && (
+                <p className="text-sm md:text-base font-medium break-words leading-relaxed opacity-80 mt-2" style={{ color: textColor }}>
+                  {venueMap.address}
+                </p>
+              )}
             </div>
-            {mapSrc && (
+            {(venueMap.embedSrc || venueMap.openUrl) && (
               <div className="w-full mt-6">
+                {venueMap.embedSrc && (
                 <div className="aspect-video rounded-xl overflow-hidden border-2 border-yellow-300/50">
-                  <iframe
-                    src={mapSrc}
-                    width="100%"
-                    height="100%"
-                    style={{ border: 0 }}
-                    allowFullScreen
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                  ></iframe>
+                  <MapEmbed src={venueMap.embedSrc} accentColor={primaryColor} />
                 </div>
+                )}
+                {venueMap.openUrl && (
                 <a
-                  href={mapLink}
+                  href={venueMap.openUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center justify-center gap-2 text-sm font-bold text-yellow-800 hover:text-yellow-900 transition-colors"
+                  className="mt-4 min-h-11 px-4 py-3 inline-flex items-center justify-center gap-2 rounded-full text-sm font-bold text-yellow-800 hover:text-yellow-900 active:scale-95 transition-all"
                 >
                   Ver en Google Maps <ExternalLink className="w-4 h-4" />
                 </a>
+                )}
               </div>
             )}
           </div>
@@ -369,7 +383,7 @@ const GenderRevealBeesTemplate: React.FC<GenderRevealBeesTemplateProps> = ({
                 href={giftRegistryUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-3 px-8 rounded-full transition-all duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-1"
+                className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-3 px-8 rounded-full transition-all duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-1 active:scale-95"
               >
                 {giftButtonText}
                 <ExternalLink className="w-4 h-4" />

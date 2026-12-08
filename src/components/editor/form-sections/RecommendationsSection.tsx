@@ -15,8 +15,8 @@ export default function RecommendationsSection({ data, onFieldChange }: Recommen
   return (
     <div className="p-6 bg-white">
       <ListEditor
-        title="Recommendations"
-        addItemText="+ Add Recommendation"
+        title="Recomendaciones"
+        addItemText="+ Agregar recomendación"
         items={data.recommendations || []}
         defaultItem={{ name: "", description: "", link: "" }}
         onChange={(items) => onFieldChange('recommendations', items)}
@@ -24,8 +24,8 @@ export default function RecommendationsSection({ data, onFieldChange }: Recommen
           <div className="space-y-4 border-b border-slate-50 pb-4 mb-4 last:border-0 last:mb-0">
             <div className="space-y-1">
               <TextInput 
-                label="Place Name"
-                placeholder="e.g., The Grand Hotel"
+                label="Nombre del lugar"
+                placeholder="p. ej., Hotel Gran Plaza"
                 value={item.name} 
                 onChange={(val) => handleItemChange(index, 'name', val)} 
               />
@@ -33,8 +33,8 @@ export default function RecommendationsSection({ data, onFieldChange }: Recommen
 
             <div className="space-y-1">
               <TextareaInput 
-                label="Description / Notes"
-                placeholder="Details about booking, location, or why you recommend it..."
+                label="Descripción / notas"
+                placeholder="Detalles de reservación, ubicación o por qué lo recomiendas..."
                 value={item.description} 
                 onChange={(val) => handleItemChange(index, 'description', val)}
               />
@@ -42,7 +42,7 @@ export default function RecommendationsSection({ data, onFieldChange }: Recommen
 
             <div className="space-y-1">
               <TextInput 
-                label="Website Link"
+                label="Enlace del sitio web"
                 placeholder="https://..."
                 value={item.link} 
                 onChange={(val) => handleItemChange(index, 'link', val)} 

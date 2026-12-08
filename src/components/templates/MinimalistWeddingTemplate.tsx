@@ -12,6 +12,11 @@ import { RsvpTrigger } from "./shared/RsvpTrigger";
 import { AddToCalendar } from "./shared/AddToCalendar";
 import { getCalendarEventFromData } from "@/lib/calendar";
 import { Calendar } from "lucide-react";
+import { formatEventDate } from "@/lib/format";
+import { toExternalUrl, toMapLink, getVenueMap } from "@/lib/links";
+import { getFocalPoint } from "@/lib/focal";
+import { MapEmbed } from "./shared/MapEmbed";
+import { CarouselDots } from "./shared/CarouselDots";
 
 function FadeIn({
   children,
@@ -40,15 +45,6 @@ function FadeIn({
   );
 }
 
-function normalizeExternalUrl(value?: string): string {
-  if (!value) return '#';
-  const trimmed = value.trim();
-  if (!trimmed) return '#';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (/^www\./i.test(trimmed)) return `https://${trimmed}`;
-  return `https://maps.google.com/maps?q=${encodeURIComponent(trimmed)}`;
-}
-
 type MinimalistWeddingTemplateProps = {
   template: TemplateConfig;
   data: EditorData;
@@ -67,6 +63,7 @@ export default function MinimalistWeddingTemplate({
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
   const heroRef = useRef(null);
+  const galleryRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ["start start", "end start"],
@@ -79,11 +76,25 @@ export default function MinimalistWeddingTemplate({
   );
   const imageScale = useTransform(scrollYProgress, [0, 1], [1, 1.08]);
 
-  const mapSrc = invitationData.mainVenueAddress
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(invitationData.mainVenueAddress)}&t=&z=13&ie=UTF8&iwloc=&output=embed`
-    : "";
+  const venueMap = getVenueMap({
+    address: invitationData.mainVenueAddress,
+    mapUrl: invitationData.mainVenueMapUrl,
+    name: invitationData.locationName,
+    city: invitationData.venue_city,
+  });
+  const eventDateLabel = formatEventDate(invitationData.event_date, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 
   const dressCode: DressCode | undefined = invitationData.dressCode;
+  const dressCodeManUrl = toExternalUrl(dressCode?.pinterestUrlMan);
+  const dressCodeWomanUrl = toExternalUrl(dressCode?.pinterestUrlWoman);
+  const dressCodeLinks = [
+    { href: dressCodeManUrl, label: "Inspiración para Hombres" },
+    { href: dressCodeWomanUrl, label: "Inspiración para Mujeres" },
+  ].filter((link) => link.href);
 
   return (
     <div
@@ -116,11 +127,12 @@ export default function MinimalistWeddingTemplate({
               invitationData.hero_image_url ||
               "https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?q=80&w=2070&auto=format&fit=crop"
             }
-            alt="Wedding Background"
+            alt="Fondo de la boda"
             fill
             priority
             sizes="100vw"
             className="object-cover"
+            style={{ objectPosition: getFocalPoint(invitationData) }}
           />
           <div className="absolute inset-0 bg-black/35" />
         </motion.div>
@@ -128,8 +140,8 @@ export default function MinimalistWeddingTemplate({
         {/* Top Header Label */}
         <div className="z-10 text-center mt-4">
           <FadeIn delay={0.2}>
-            <p className="text-[10px] tracking-[0.5em] uppercase font-semibold text-white/60">
-              {invitationData.heroTitle || "The Wedding of"}
+            <p className="text-xs tracking-[0.5em] uppercase font-semibold text-white/60">
+              {invitationData.heroTitle || "La boda de"}
             </p>
           </FadeIn>
         </div>
@@ -144,7 +156,7 @@ export default function MinimalistWeddingTemplate({
                   <span key={i} className="block">
                     {name}
                     {i < arr.length - 1 && (
-                      <span className="block text-2xl my-2 text-white/40 font-serif font-light">&</span>
+                      <span className="block text-2xl my-2 text-white/40 font-script font-light">&</span>
                     )}
                   </span>
                 ))}
@@ -156,9 +168,9 @@ export default function MinimalistWeddingTemplate({
               {invitationData.event_date && (
                 <Countdown
                   targetDate={invitationData.event_date}
-                  className="flex justify-center gap-6"
+                  className="flex justify-center gap-4 sm:gap-6"
                   numberClassName="text-2xl sm:text-3xl font-light tracking-tight text-white"
-                  labelClassName="text-[8px] uppercase tracking-[0.2em] text-white/50 block mt-1"
+                  labelClassName="text-xs uppercase tracking-[0.08em] text-white/50 block mt-1"
                 />
               )}
             </div>
@@ -171,15 +183,7 @@ export default function MinimalistWeddingTemplate({
             <div className="flex items-center justify-center gap-4 text-white">
               <div className="h-[1px] w-8 bg-white/30" />
               <p className="text-sm tracking-widest uppercase font-light">
-                {invitationData.event_date &&
-                  new Date(invitationData.event_date).toLocaleDateString(
-                    "en-US",
-                    {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    },
-                  )}
+                {eventDateLabel}
               </p>
               <div className="h-[1px] w-8 bg-white/30" />
             </div>
@@ -191,7 +195,7 @@ export default function MinimalistWeddingTemplate({
         <section className="py-20 md:py-32 px-6 border-b border-neutral-100 bg-white">
           <div className="max-w-4xl mx-auto">
             <FadeIn>
-              <p className="text-[10px] tracking-[0.4em] uppercase font-bold text-neutral-400 mb-16 text-center">
+              <p className="text-xs tracking-[0.4em] uppercase font-bold text-neutral-400 mb-16 text-center">
                 Itinerario
               </p>
             </FadeIn>
@@ -238,18 +242,17 @@ export default function MinimalistWeddingTemplate({
                             <p className="text-sm text-neutral-500 tracking-wide leading-relaxed">
                               {item.location}
                             </p>
-                            {item.mapLink && (
+                            {toMapLink(item.mapLink) && (
                               <a
-                                href={normalizeExternalUrl(item.mapLink)}
+                                href={toMapLink(item.mapLink)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="mt-3 inline-block text-[10px] font-bold tracking-widest uppercase border-b w-fit pb-0.5 transition-opacity hover:opacity-70"
-                                style={{
-                                  color: invitationData.primaryColor || "#d27b00d7",
-                                  borderColor: `${invitationData.primaryColor || "#171717"}40`,
-                                }}
+                                className="mt-1 inline-flex items-center min-h-11 text-xs font-bold tracking-widest uppercase w-fit transition-opacity hover:opacity-70 active:opacity-60"
+                                style={{ color: invitationData.primaryColor || "#d27b00d7" }}
                               >
-                                Ver Ubicación
+                                <span className="border-b pb-0.5" style={{ borderColor: `${invitationData.primaryColor || "#171717"}40` }}>
+                                  Ver Ubicación
+                                </span>
                               </a>
                             )}
                           </div>
@@ -268,13 +271,13 @@ export default function MinimalistWeddingTemplate({
       {(invitationData.galleryImages?.length || 0) > 0 && (
         <section className="py-20 md:py-32 bg-neutral-50 border-b border-neutral-100">
           <FadeIn>
-            <p className="text-[10px] tracking-[0.4em] uppercase font-bold text-neutral-400 mb-10 text-center">
-              Moments
+            <p className="text-xs tracking-[0.4em] uppercase font-bold text-neutral-400 mb-10 text-center">
+              Momentos
             </p>
           </FadeIn>
 
           {/* Fixed mobile horizontal presentation with mask gradient */}
-          <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory px-6 md:px-[25vw] no-scrollbar pb-6 [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+          <div ref={galleryRef} className="flex gap-4 overflow-x-auto snap-x snap-mandatory px-6 md:px-[25vw] no-scrollbar pb-6 [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
             {invitationData.galleryImages?.map((src: string, index: number) => (
               <div
                 key={index}
@@ -284,47 +287,47 @@ export default function MinimalistWeddingTemplate({
                 <div className="relative aspect-[3/4] overflow-hidden bg-white p-2.5 border border-neutral-200/60 shadow-sm rounded-md">
                   <Image
                     src={src}
-                    alt="Gallery split"
+                    alt="Foto de la galería"
                     fill
+                    sizes="(max-width: 448px) 80vw, 420px"
                     className="object-cover filter grayscale contrast-[102%] hover:grayscale-0 transition-all duration-700 ease-out"
                   />
                 </div>
               </div>
             ))}
           </div>
-          <p className="text-center text-[9px] uppercase tracking-widest text-neutral-400 mt-2">
-            Swipe to view
-          </p>
+          <CarouselDots
+            containerRef={galleryRef}
+            count={invitationData.galleryImages?.length || 0}
+            color={invitationData.textColor || "#171717"}
+            className="mt-4"
+          />
         </section>
       )}
 
       {/* Map Section */}
-      {mapSrc && (
+      {venueMap.embedSrc && (
         <section className="py-20 md:py-36 px-6">
           <div className="max-w-xl mx-auto space-y-6">
             <FadeIn direction="none">
               <div className="text-center">
-                <p className="text-[10px] tracking-[0.4em] uppercase font-bold text-neutral-400 mb-3">
+                <p className="text-xs tracking-[0.4em] uppercase font-bold text-neutral-400 mb-3">
                   Ubicación
                 </p>
                 <h2 className="text-3xl font-light tracking-tight mb-2">
                   {invitationData.locationName}
                 </h2>
-                <p className="text-sm tracking-wider text-neutral-500 max-w-xs mx-auto leading-relaxed">
-                  {invitationData.mainVenueAddress}
-                </p>
+                {venueMap.address && (
+                  <p className="text-sm tracking-wider text-neutral-500 max-w-xs mx-auto leading-relaxed">
+                    {venueMap.address}
+                  </p>
+                )}
               </div>
             </FadeIn>
 
             <FadeIn delay={0.2}>
               <div className="w-full aspect-[4/3] sm:aspect-[16/9] bg-neutral-100 filter grayscale border border-neutral-200 p-1 rounded-lg">
-                <iframe
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  loading="lazy"
-                  src={mapSrc}
-                />
+                <MapEmbed src={venueMap.embedSrc} accentColor={invitationData.textColor || "#171717"} />
               </div>
             </FadeIn>
           </div>
@@ -338,17 +341,37 @@ export default function MinimalistWeddingTemplate({
             <FadeIn>
               <span className="block w-[1px] h-16 bg-neutral-200 mx-auto mb-8" /> 
 
-              <p className="text-[10px] tracking-[0.4em] uppercase font-bold text-neutral-400 mb-6">
-                Dress Code
+              <p className="text-xs tracking-[0.4em] uppercase font-bold text-neutral-400 mb-6">
+                Código de Vestimenta
               </p>
 
-              <div className="w-full px-4">
-                <DressCodePreview
-                  dressCode={dressCode}
-                  primaryColor={invitationData.primaryColor}
-                  textColor={invitationData.textColor}
-                />
-              </div>
+              {dressCodeLinks.length > 0 ? (
+                <div className={`w-full px-4 grid gap-3 ${dressCodeLinks.length > 1 ? "grid-cols-2" : "grid-cols-1 max-w-[220px] mx-auto"}`}>
+                  {dressCodeLinks.map((link) => (
+                    <a
+                      key={link.label}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center min-h-11 px-3 py-2 rounded-full border text-xs tracking-wider uppercase leading-tight transition-opacity hover:opacity-70 active:scale-95"
+                      style={{
+                        borderColor: invitationData.primaryColor || "#111",
+                        color: invitationData.primaryColor || "#111",
+                      }}
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <div className="w-full px-4">
+                  <DressCodePreview
+                    dressCode={{ ...dressCode, pinterestUrlMan: "", pinterestUrlWoman: "" }}
+                    primaryColor={invitationData.primaryColor}
+                    textColor={invitationData.textColor}
+                  />
+                </div>
+              )}
 
               <span className="block w-[1px] h-16 bg-neutral-200 mx-auto mt-12" />
             </FadeIn>
@@ -362,7 +385,7 @@ export default function MinimalistWeddingTemplate({
           <section className="py-20 px-6">
             <div className="max-w-md mx-auto">
               <FadeIn>
-                <p className="text-[10px] tracking-[0.4em] uppercase font-bold text-neutral-400 mb-10 text-center">
+                <p className="text-xs tracking-[0.4em] uppercase font-bold text-neutral-400 mb-10 text-center">
                   Hospedaje y Recomendaciones
                 </p>
               </FadeIn>
@@ -380,18 +403,17 @@ export default function MinimalistWeddingTemplate({
                             {item.description}
                           </p>
                         </div>
-                        {item.link && (
+                        {toExternalUrl(item.link) && (
                           <a
-                            href={item.link}
+                            href={toExternalUrl(item.link)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[10px] font-bold tracking-widest uppercase border-b w-fit pb-0.5 py-2 inline-block"
-                            style={{
-                              color: invitationData.primaryColor || "#171717",
-                              borderColor: `${invitationData.primaryColor || "#171717"}40`,
-                            }}
+                            className="text-xs font-bold tracking-widest uppercase w-fit min-h-11 inline-flex items-center active:opacity-60"
+                            style={{ color: invitationData.primaryColor || "#171717" }}
                           >
-                            Visitar Website
+                            <span className="border-b pb-0.5" style={{ borderColor: `${invitationData.primaryColor || "#171717"}40` }}>
+                              Visitar sitio web
+                            </span>
                           </a>
                         )}
                       </div>
@@ -414,12 +436,12 @@ export default function MinimalistWeddingTemplate({
       <section className="py-24 px-6 bg-white text-center">
           <div className="max-w-md mx-auto">
               <FadeIn>
-                  <p className="text-[10px] tracking-[0.4em] uppercase font-bold text-neutral-400 mb-6">
+                  <p className="text-xs tracking-[0.4em] uppercase font-bold text-neutral-400 mb-6">
                       Asientos reservados
                   </p>
                   <div className="inline-block border-y border-neutral-200 py-4 px-12">
                       <p className="text-lg uppercase tracking-[0.3em] font-light">
-                          {invitationData.guestCount || "2"} Guests
+                          {invitationData.guestCount || "2"} Invitados
                       </p>
                   </div>
               </FadeIn>
@@ -438,7 +460,7 @@ export default function MinimalistWeddingTemplate({
                 >
                   <Calendar className="w-5 h-5" />
                 </div>
-                <p className="text-[10px] tracking-[0.4em] uppercase font-bold text-neutral-400 mb-2">
+                <p className="text-xs tracking-[0.4em] uppercase font-bold text-neutral-400 mb-2">
                   Guarda la Fecha
                 </p>
                 <h3 className="text-2xl md:text-3xl font-light uppercase tracking-widest text-neutral-900 mb-3">

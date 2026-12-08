@@ -14,16 +14,16 @@ export default function AllergyTrackerSection({ data, onFieldChange }: AllergyTr
   return (
     <div className="p-6 space-y-4">
       <TextInput
-        label="Title"
+        label="Título"
         value={data.allergyTrackerTitle || ''}
         onChange={(value) => onFieldChange('allergyTrackerTitle', value)}
-        placeholder="¿Hambriento? 🍕"
+        placeholder="¿Tienes hambre? 🍕"
       />
       <TextInput
-        label="Text"
+        label="Texto"
         value={data.allergyTrackerText || ''}
         onChange={(value) => onFieldChange('allergyTrackerText', value)}
-        placeholder="¡Háznos saber sobre cualquier alergia cuando confirmes tu asistencia!"
+        placeholder="¡Haznos saber sobre cualquier alergia cuando confirmes tu asistencia!"
       />
     </div>
   );

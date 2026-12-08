@@ -12,7 +12,7 @@ export default function ViewerLayout({
       </main>
       <footer className="text-center py-6">
         <Link href="/" className="text-sm text-gray-500 hover:text-gray-700 transition-colors">
-          Invite created by Digital Invitations
+          Invitación creada con Tap 2 Invite
         </Link>
       </footer>
     </>

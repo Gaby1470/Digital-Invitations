@@ -8,6 +8,9 @@ import { RsvpTrigger } from './shared/RsvpTrigger';
 import { AddToCalendar } from './shared/AddToCalendar';
 import { getCalendarEventFromData } from '@/lib/calendar';
 import { Calendar } from 'lucide-react';
+import { formatEventDate } from '@/lib/format';
+import { toExternalUrl, toMapLink } from '@/lib/links';
+import { getFocalPoint } from '@/lib/focal';
 
 function AnimatedSection({
   children,
@@ -38,35 +41,6 @@ type OldMoneyTemplateProps = {
   onRsvpClick?: () => void;
 };
 
-function normalizePinterestUrl(url?: string): string {
-  if (!url) return '#';
-  const trimmed = url.trim();
-  if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
-    return trimmed;
-  }
-  return `https://${trimmed}`;
-}
-
-const formatUrl = (urlOrAddress: string | undefined): string => {
-    if (!urlOrAddress) return '';
-    const trimmed = urlOrAddress.trim();
-    if (!trimmed || trimmed === '#') return '';
-
-    // If it's already a valid, absolute URL, return it.
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-        return trimmed;
-    }
-
-    // If it looks like a domain name (e.g., www.google.com), prepend https.
-    if (trimmed.includes('.') && !trimmed.includes(' ')) {
-        return `https://${trimmed}`;
-    }
-
-    // Otherwise, assume it's a physical address and create a Google Maps search URL.
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
-};
-
-
 export default function OldMoneyTemplate({
   template,
   data,
@@ -84,11 +58,12 @@ export default function OldMoneyTemplate({
   const dressCode: DressCode | undefined = invitationData.dressCode;
 
   // Formatting date for the central display
-  const eventDateRaw = invitationData.event_date ? new Date(invitationData.event_date) : new Date("2024-11-16T00:00:00");
-  const dayName = eventDateRaw.toLocaleDateString("es-MX", { weekday: "long" });
-  const dayNumber = eventDateRaw.getDate();
-  const monthName = eventDateRaw.toLocaleDateString("es-MX", { month: "long" });
-  const year = eventDateRaw.getFullYear();
+  const dayName = formatEventDate(invitationData.event_date, { weekday: "long" });
+  const dayNumber = formatEventDate(invitationData.event_date, { day: "numeric" });
+  const monthName = formatEventDate(invitationData.event_date, { month: "long" });
+  const year = formatEventDate(invitationData.event_date, { year: "numeric" });
+  const dressCodeManLink = toExternalUrl(dressCode?.pinterestUrlMan);
+  const dressCodeWomanLink = toExternalUrl(dressCode?.pinterestUrlWoman);
 
   return (
     <div
@@ -96,7 +71,7 @@ export default function OldMoneyTemplate({
       style={{ backgroundColor: bgColor, color: primaryText }}
     >
       {/* 1. HERO SECTION */}
-      <section className="relative h-[85dvh] min-h-[600px] w-full flex flex-col items-center overflow-hidden">
+      <section className="relative min-h-[max(85dvh,600px)] w-full flex flex-col items-center overflow-hidden">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -112,21 +87,23 @@ export default function OldMoneyTemplate({
             priority
             sizes="100vw"
             className="object-cover object-top"
-            alt="Couple"
+            style={{ objectPosition: getFocalPoint(invitationData) }}
+            alt="Pareja"
           />
           {/* Subtle gradient overlay to ensure text legibility */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
         </motion.div>
 
-        <div className="z-10 mt-auto mb-20 text-center text-white px-6 w-full max-w-md">
+        <div className="z-10 mt-auto pt-24 pb-24 sm:pb-28 text-center text-white px-6 w-full max-w-md drop-shadow-[0_2px_8px_rgba(0,0,0,0.35)]">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.5 }}
           >
-            <p className="uppercase text-[10px] tracking-[0.3em] mb-4 opacity-90 font-medium">
+            <p className="uppercase text-xs tracking-[0.3em] mb-4 opacity-90 font-medium">
               {invitationData.heroTitle || "Nuestra Boda"}
             </p>
-            <h1 className="text-5xl sm:text-6xl font-serif tracking-widest uppercase leading-none">
+            <h1 className="text-[clamp(2rem,9vw,3.75rem)] font-serif tracking-wider uppercase leading-tight break-words">
               {invitationData.heroNames || "Yoselin & Ivan"}
             </h1>
           </motion.div>
@@ -167,7 +144,7 @@ export default function OldMoneyTemplate({
         {((invitationData.partner1Parents && invitationData.partner1Parents.length > 0) || (invitationData.partner2Parents && invitationData.partner2Parents.length > 0)) && (
           <AnimatedSection delay={0.2}>
             <div className="space-y-6">
-                <h3 className="font-serif italic text-2xl" style={{ color: accentColor }}>
+                <h3 className="font-script italic text-2xl" style={{ color: accentColor }}>
                     {invitationData.parentsTitle || "Con la bendición de nuestros padres"}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-center text-sm uppercase tracking-widest opacity-80 font-medium">
@@ -190,20 +167,24 @@ export default function OldMoneyTemplate({
             <p className="text-xs uppercase tracking-widest font-medium opacity-80">
               ¡Nos Casamos!
             </p>
-            <p className="text-[10px] uppercase tracking-wider opacity-60">
+            {dayNumber && (
+            <>
+            <p className="text-xs uppercase tracking-wider opacity-60">
               Los esperamos para celebrar juntos el día:
             </p>
 
             <div className="flex items-center justify-center py-6 border-y" style={{ borderColor: `${primaryText}20` }}>
               <div className="flex items-center space-x-4">
                 <span className="uppercase text-sm tracking-widest font-medium">{dayName}</span>
-                <span className="text-4xl font-serif">{dayNumber}</span>
+                <span className="text-4xl font-script">{dayNumber}</span>
                 <div className="flex flex-col text-left text-sm uppercase tracking-widest font-medium leading-tight">
                   <span>{monthName}</span>
                   <span>{year}</span>
                 </div>
               </div>
             </div>
+            </>
+            )}
           </div>
         </AnimatedSection>
       </section>
@@ -211,37 +192,39 @@ export default function OldMoneyTemplate({
       {/* 4. VENUES (Ceremony & Reception) */}
       <section className="px-6 max-w-md mx-auto space-y-12 pb-20">
         {invitationData.timelineItems?.map((item: TimelineItem, index: number) => {
-          const mapUrl = formatUrl(item.mapLink);
+          const mapUrl = toMapLink(item.mapLink);
           return (
           <React.Fragment key={index}>
             <AnimatedSection>
               <div className="text-center space-y-5">
-                <h3 className="font-serif italic text-3xl" style={{ color: accentColor }}>
+                <h3 className="font-script italic text-3xl" style={{ color: accentColor }}>
                   {item.title}
                 </h3>
-                <p className="text-[11px] uppercase tracking-wider opacity-80 leading-relaxed max-w-[280px] mx-auto whitespace-pre-line">
+                <p className="text-xs uppercase tracking-wider opacity-80 leading-relaxed max-w-[280px] mx-auto whitespace-pre-line">
                   {item.location}
                 </p>
                 <p className="text-sm font-medium tracking-widest">{item.time}</p>
                 {mapUrl && (
                   <>
-                    <p className="text-[10px] uppercase tracking-widest opacity-60 mt-4 mb-2">
+                    <p className="text-xs uppercase tracking-widest opacity-60 mt-4 mb-2">
                       ¿Cómo llegar?
                     </p>
-                    <button
-                      onClick={() => window.open(mapUrl, '_blank')}
-                      className="inline-block px-10 py-3 rounded-full text-xs uppercase tracking-widest text-white transition-opacity hover:opacity-90"
+                    <a
+                      href={mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center min-h-11 px-10 py-3 rounded-full text-xs uppercase tracking-widest text-white transition hover:opacity-90 active:scale-95"
                       style={{ backgroundColor: accentColor }}
                     >
                       Ubicación
-                    </button>
+                    </a>
                   </>
                 )}
               </div>
             </AnimatedSection>
             {invitationData.timelineItems && index < invitationData.timelineItems.length - 1 && (
               <AnimatedSection>
-                <p className="text-center text-[10px] uppercase tracking-widest opacity-60 max-w-[250px] mx-auto leading-relaxed">
+                <p className="text-center text-xs uppercase tracking-widest opacity-60 max-w-[250px] mx-auto leading-relaxed">
                   {invitationData.venueDividerText || '~'}
                 </p>
               </AnimatedSection>
@@ -252,30 +235,30 @@ export default function OldMoneyTemplate({
 
       {/* 5. DRESS CODE (Dark Theme Block) */}
       {dressCode && (
-        <section className="py-20 px-6 bg-[#fcfbf9] border-t" style={{ borderColor: `${primaryText}20` }}>
+        <section className="py-20 px-6 border-t" style={{ borderColor: `${primaryText}20`, backgroundColor: bgColor }}>
             <AnimatedSection>
             <div className="max-w-md mx-auto text-center">
-                <h2 className="font-serif italic text-4xl text-center mb-8" style={{ color: accentColor }}>
+                <h2 className="font-script italic text-4xl text-center mb-8" style={{ color: accentColor }}>
                     Vestimenta
                 </h2>
                 <div className="flex justify-center gap-4">
-                  {dressCode.pinterestUrlMan && (
+                  {dressCodeManLink && (
                     <a
-                      href={normalizePinterestUrl(dressCode.pinterestUrlMan)}
+                      href={dressCodeManLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-block px-10 py-3 rounded-full text-xs uppercase tracking-widest text-white transition-opacity hover:opacity-90"
+                      className="inline-flex items-center min-h-11 px-8 sm:px-10 py-3 rounded-full text-xs uppercase tracking-widest text-white transition hover:opacity-90 active:scale-95"
                       style={{ backgroundColor: accentColor }}
                     >
                       Hombre
                     </a>
                   )}
-                  {dressCode.pinterestUrlWoman && (
+                  {dressCodeWomanLink && (
                     <a
-                      href={normalizePinterestUrl(dressCode.pinterestUrlWoman)}
+                      href={dressCodeWomanLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-block px-10 py-3 rounded-full text-xs uppercase tracking-widest text-white transition-opacity hover:opacity-90"
+                      className="inline-flex items-center min-h-11 px-8 sm:px-10 py-3 rounded-full text-xs uppercase tracking-widest text-white transition hover:opacity-90 active:scale-95"
                       style={{ backgroundColor: accentColor }}
                     >
                       Mujer
@@ -296,8 +279,9 @@ export default function OldMoneyTemplate({
                 <div key={idx} className="aspect-square relative">
                   <Image 
                     src={src} 
-                    alt={`Gallery ${idx + 1}`} 
+                    alt={`Foto de la galería ${idx + 1}`} 
                     fill
+                    sizes="(max-width: 448px) 50vw, 224px"
                     className="object-cover"
                   />
                 </div>
@@ -309,17 +293,17 @@ export default function OldMoneyTemplate({
 
       {/* 7. ITINERARY (Vertical Timeline) */}
       {features.multiEventSchedule && (invitationData.itineraryItems?.length || 0) > 0 && (
-        <section className="py-20 px-6 bg-[#fcfbf9]">
+        <section className="py-20 px-6" style={{ backgroundColor: bgColor }}>
           <div className="max-w-md mx-auto">
             <AnimatedSection>
-              <h2 className="font-serif italic text-4xl text-center mb-16" style={{ color: accentColor }}>
+              <h2 className="font-script italic text-4xl text-center mb-16" style={{ color: accentColor }}>
                 Itinerario
               </h2>
             </AnimatedSection>
 
             <div className="relative border-l border-[#d4c5b0] ml-8 space-y-12 py-4">
               {invitationData.itineraryItems?.map((item: TimelineItem, index: number) => {
-                const mapUrl = formatUrl(item.mapLink);
+                const mapUrl = toMapLink(item.mapLink);
                 return (
                 <AnimatedSection key={index} delay={index * 0.1}>
                   <div className="relative pl-8 flex flex-col justify-center min-h-[40px] text-left">
@@ -341,13 +325,15 @@ export default function OldMoneyTemplate({
                       </div>
                     </div>
                     {mapUrl && (
-                      <button
-                      onClick={() => window.open(mapUrl, '_blank')}
-                      className="inline-block mt-4 px-6 py-2 rounded-full text-xs uppercase tracking-widest text-white transition-opacity hover:opacity-90"
+                      <a
+                      href={mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center self-start min-h-11 mt-4 px-6 py-3 rounded-full text-xs uppercase tracking-widest text-white transition hover:opacity-90 active:scale-95"
                       style={{ backgroundColor: accentColor }}
                     >
                       Ubicación
-                    </button>
+                    </a>
                     )}
                   </div>
                 </AnimatedSection>
@@ -371,10 +357,10 @@ export default function OldMoneyTemplate({
                 >
                   <Calendar className="w-5 h-5" />
                 </div>
-                <p className="text-[10px] uppercase tracking-[0.3em] font-medium opacity-60 mb-2">
+                <p className="text-xs uppercase tracking-[0.3em] font-medium opacity-60 mb-2">
                   Agenda la Fecha
                 </p>
-                <h3 className="font-serif italic text-3xl mb-3" style={{ color: accentColor }}>
+                <h3 className="font-script italic text-3xl mb-3" style={{ color: accentColor }}>
                   Añadir a mi Calendario
                 </h3>
                 <p className="text-xs uppercase tracking-wider opacity-70 mb-8 max-w-xs leading-relaxed">

@@ -8,6 +8,10 @@ import Image from 'next/image';
 import { RsvpTrigger } from "./shared/RsvpTrigger";
 import { AddToCalendar } from './shared/AddToCalendar';
 import { getCalendarEventFromData } from '@/lib/calendar';
+import { formatEventDate, formatEventTime } from '@/lib/format';
+import { getVenueMap } from '@/lib/links';
+import { getFocalPoint } from '@/lib/focal';
+import { MapEmbed } from './shared/MapEmbed';
 
 function BounceIn({ children, delay = 0, direction = "up" }: { children: React.ReactNode, delay?: number, direction?: "up" | "left" | "right" }) {
   const ref = useRef(null);
@@ -41,24 +45,21 @@ export default function SportsBirthdayTemplate({ template, data, invitationId, o
   const invitationData = { ...defaultData, ...data };
   const [isRsvpModalOpen, setIsRsvpModalOpen] = useState(false);
   
-  const mapSrc = invitationData.location
-    ? `https://maps.google.com/maps?q=${encodeURIComponent(invitationData.location)}&t=&z=13&ie=UTF8&iwloc=&output=embed`
-    : "";
+  const venue = getVenueMap({
+    address: invitationData.location as string | undefined,
+    mapUrl: invitationData.mainVenueMapUrl as string | undefined,
+    name: invitationData.locationName as string | undefined,
+    city: invitationData.venue_city as string | undefined,
+  });
+  const mapSrc = venue.embedSrc;
+  const eventDateText = formatEventDate(invitationData.event_date as string | undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  const eventTimeText = formatEventTime(invitationData.event_date as string | undefined);
+  const venueText = venue.address || (invitationData.locationName as string | undefined) || '';
 
   const theme = {
     bg: '#FFFFFF',
     text: invitationData.textColor || '#111827',
   };
-
-  const formattedTime = (dateString: string | undefined) => {
-    if (!dateString) return "00:00 PM";
-    const date = new Date(dateString);
-    return date.toLocaleTimeString('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true
-    }).toLowerCase();
-  }
 
   return (
     <div className={`w-full min-h-screen overflow-x-hidden relative pb-24 ${font}`}>
@@ -76,35 +77,35 @@ export default function SportsBirthdayTemplate({ template, data, invitationId, o
           transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
           className="absolute top-12 -right-8 w-28 h-28 opacity-90 drop-shadow-lg" 
         >
-          <Image src="/soccer-ball.png" alt="" fill className="object-contain" />
+          <Image src="/soccer-ball.png" alt="" fill sizes="112px" className="object-contain" />
         </motion.div>
         <motion.div 
           animate={{ y: [0, -12, 0], rotate: [45, 50, 45] }} 
           transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
           className="absolute top-1/3 -left-10 w-24 h-24 opacity-90 drop-shadow-lg"
         >
-          <Image src="/basket-ball.png" alt="" fill className="object-contain" />
+          <Image src="/basket-ball.png" alt="" fill sizes="96px" className="object-contain" />
         </motion.div>
         <motion.div 
           animate={{ y: [0, 15, 0], rotate: [-6, 0, -6] }} 
           transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
           className="absolute bottom-5 -right-6 w-32 h-32 opacity-90 drop-shadow-lg"
         >
-          <Image src="/jersey.png" alt="" fill className="object-contain" />
+          <Image src="/jersey.png" alt="" fill sizes="128px" className="object-contain" />
         </motion.div>
         <motion.div 
           animate={{ y: [0, -10, 0], rotate: [6, 10, 6] }} 
           transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.2 }}
           className="absolute bottom-1/2 -right-10 w-36 h-36 opacity-90 drop-shadow-lg"
         >
-          <Image src="/trophy.png" alt="" fill className="object-contain" />
+          <Image src="/trophy.png" alt="" fill sizes="144px" className="object-contain" />
         </motion.div>
         <motion.div 
           animate={{ y: [0, 12, 0], rotate: [-12, -18, -12] }} 
           transition={{ duration: 4.8, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
           className="absolute bottom-10 -left-8 w-24 h-24 opacity-90 drop-shadow-lg"
         >
-          <Image src="/soccer-ball.png" alt="" fill className="object-contain" />
+          <Image src="/soccer-ball.png" alt="" fill sizes="96px" className="object-contain" />
         </motion.div>
       </div>
 
@@ -115,7 +116,7 @@ export default function SportsBirthdayTemplate({ template, data, invitationId, o
         <BounceIn direction="up">
           <div className="mb-6 flex flex-col items-center">
             <h2 className="text-4xl sm:text-5xl font-black uppercase tracking-widest drop-shadow-[0_4px_4px_rgba(0,0,0,0.5)]" style={{ color: '#FFF8E7' }}>
-              {invitationData.heroTitle || (invitationData.age ? `JUEGO ${invitationData.age}` : "GAME TIME")}
+              {invitationData.heroTitle || (invitationData.age ? `JUEGO ${invitationData.age}` : "A JUGAR")}
             </h2>
           </div>
         </BounceIn>
@@ -128,9 +129,12 @@ export default function SportsBirthdayTemplate({ template, data, invitationId, o
                 <div className="aspect-[4/5] w-full overflow-hidden rounded-[0.5rem] bg-neutral-100 border-2 border-black relative">
                   <Image 
                     src={invitationData.photoUrl} 
-                    alt={invitationData.heroNames || "Hero Image"}
+                    alt={invitationData.heroNames || "Foto del cumpleañero"}
                     fill
+                    sizes="(max-width: 448px) 80vw, 360px"
+                    priority
                     className="object-cover" 
+                    style={{ objectPosition: getFocalPoint(invitationData) }}
                   />
                 </div>
               ) : (
@@ -165,34 +169,42 @@ export default function SportsBirthdayTemplate({ template, data, invitationId, o
               <div className="p-6 relative z-10 flex flex-col gap-5 text-left">
                 
                 {/* Date Row */}
+                {eventDateText && (
+                <>
                 <div className="flex items-center gap-4">
                   <div className="bg-neutral-100 p-3 rounded-full border-2 shadow-sm" style={{ borderColor: invitationData.primaryColor }}>
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: invitationData.primaryColor }}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-black text-neutral-400 tracking-wider">Fecha</p>
+                    <p className="text-xs uppercase font-black text-neutral-400 tracking-wider">Fecha</p>
                     <p className="text-lg font-black uppercase leading-none mt-0.5" style={{ color: invitationData.primaryColor }}>
-                      {invitationData.event_date ? new Date(invitationData.event_date).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) : "MIÉRCOLES, 22 DE JULIO"}
+                      {eventDateText}
                     </p>
                   </div>
                 </div>
 
                 <div className="w-full border-t-2 border-dashed border-neutral-200" />
+                </>
+                )}
 
                 {/* Time Row */}
+                {eventTimeText && (
+                <>
                 <div className="flex items-center gap-4">
                   <div className="bg-neutral-100 p-3 rounded-full border-2 shadow-sm" style={{ borderColor: invitationData.primaryColor }}>
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: invitationData.primaryColor }}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase font-black text-neutral-400 tracking-wider">Hora</p>
+                    <p className="text-xs uppercase font-black text-neutral-400 tracking-wider">Hora</p>
                     <p className="text-xl font-black leading-none mt-0.5" style={{ color: invitationData.primaryColor }}>
-                      {formattedTime(invitationData.event_date)}
+                      {eventTimeText}
                     </p>
                   </div>
                 </div>
 
                 <div className="w-full border-t-2 border-dashed border-neutral-200" />
+                </>
+                )}
 
                 <div className="flex justify-center pt-1">
                   <AddToCalendar
@@ -223,29 +235,26 @@ export default function SportsBirthdayTemplate({ template, data, invitationId, o
               
               {mapSrc && (
                 <div className="w-full aspect-video rounded-lg border-2 border-black mb-4 overflow-hidden">
-                  <iframe
-                    src={mapSrc}
-                    width="100%"
-                    height="100%"
-                    style={{ border: 0 }}
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                  ></iframe>
+                  <MapEmbed src={mapSrc} accentColor={invitationData.primaryColor} />
                 </div>
               )}
 
-              <p className="text-base font-bold text-neutral-800 leading-tight mb-4">
-                {invitationData.location || "The Local Park"}
-              </p>
+              {venueText && (
+                <p className="text-base font-bold text-neutral-800 leading-tight mb-4">
+                  {venueText}
+                </p>
+              )}
 
+              {venue.openUrl && (
               <a 
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(invitationData.location || "The Local Park")}`}
+                href={venue.openUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full block text-center bg-blue-500 hover:bg-blue-400 text-white font-black text-sm py-3 rounded-xl border-2 border-black shadow-[0_4px_0_0_#000000] active:shadow-[0_0px_0_0_#000000] active:translate-y-1 transition-all uppercase tracking-widest"
+                className="w-full min-h-11 flex items-center justify-center text-center bg-blue-500 hover:bg-blue-400 text-white font-black text-sm py-3 rounded-xl border-2 border-black shadow-[0_4px_0_0_#000000] active:shadow-[0_0px_0_0_#000000] active:translate-y-1 transition-all uppercase tracking-widest"
               >
                 📍 Cómo Llegar
               </a>
+              )}
             </div>
           </BounceIn>
         </section>

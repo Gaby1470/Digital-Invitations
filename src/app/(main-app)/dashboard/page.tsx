@@ -9,6 +9,7 @@ import { templateConfig } from '@/lib/templateConfig';
 import { TrashIcon, DocumentDuplicateIcon, UserGroupIcon, PencilIcon, PlusIcon, CloudArrowUpIcon, KeyIcon } from '@heroicons/react/24/outline';
 import { motion, AnimatePresence } from 'framer-motion';
 import GuestManager from '@/components/dashboard/GuestManager';
+import { getInvitationChecklist } from '@/lib/checklist';
 
 interface Invitation {
   id: string;
@@ -118,6 +119,13 @@ export default function DashboardPage() {
     setSelectedInvitationId(invitationId);
     setIsGuestManagerOpen(true);
   };
+
+  const publishingInvitation = invitations.find((inv) => inv.id === publishingInvitationId);
+  const publishingTemplate = publishingInvitation ? templateConfig[publishingInvitation.template] : undefined;
+  const missingItems = publishingInvitation && publishingTemplate
+    ? getInvitationChecklist(publishingInvitation.data || {}, publishingTemplate, publishingInvitation.slug)
+        .filter((item) => !item.done && item.id !== 'link')
+    : [];
 
   const promptForPublish = (invitationId: string) => {
     setPublishingInvitationId(invitationId);
@@ -373,6 +381,19 @@ export default function DashboardPage() {
                 <p className="text-sm text-gray-500 mt-1">¿Estás listo para poner tu invitación en vivo?</p>
               </div>
               <div className="p-6 text-gray-600 dark:text-gray-400">
+                {missingItems.length > 0 && (
+                  <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                    <p className="font-semibold">A tu invitación le falta:</p>
+                    <ul className="mt-2 list-disc space-y-1 pl-5">
+                      {missingItems.map((item) => <li key={item.id}>{item.label}</li>)}
+                    </ul>
+                    {publishingInvitationId && (
+                      <Link href={`/editor/${publishingInvitationId}`} className="mt-3 inline-block font-semibold text-amber-900 underline">
+                        Completar en el editor
+                      </Link>
+                    )}
+                  </div>
+                )}
                 <p>
                   Una vez que hagas clic en publicar, tu invitación estará <strong>&quot;en vivo&quot; durante 1 año.</strong>
                 </p>
@@ -391,7 +412,7 @@ export default function DashboardPage() {
                   onClick={confirmAndPublish}
                   className="px-6 py-2.5 text-sm font-semibold text-white bg-indigo-600 rounded-full shadow-lg shadow-indigo-500/20 hover:bg-indigo-700 transition-all"
                 >
-                  Publicar Invitación
+                  {missingItems.length > 0 ? 'Publicar de todos modos' : 'Publicar Invitación'}
                 </button>
               </div>
             </motion.div>
