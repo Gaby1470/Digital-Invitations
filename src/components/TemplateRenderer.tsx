@@ -69,23 +69,46 @@ export default function TemplateRenderer({ templateId, template, data, invitatio
 
   if (!envelope) return content;
 
-  const paperColor =
-    (typeof data?.backgroundColor === 'string' && data.backgroundColor) ||
-    (typeof template?.defaultData?.backgroundColor === 'string' && template.defaultData.backgroundColor) ||
-    undefined;
-  const eventDate = formatEventDate(
-    (data?.event_date as string | undefined) || (template?.defaultData?.event_date as string | undefined),
-    { day: 'numeric', month: 'long', year: 'numeric' },
-  );
+  const pick = (...keys: string[]) => {
+    for (const source of [data, template?.defaultData]) {
+      for (const key of keys) {
+        const value = source?.[key];
+        if (typeof value === 'string' && value.trim()) return value;
+        if (Array.isArray(value) && typeof value[0] === 'string' && value[0]) return value[0];
+      }
+    }
+    return undefined;
+  };
+
+  const paperColor = pick('backgroundColor') || template?.palettes?.[0]?.background;
+  const envelopeColor = primaryColor || template?.palettes?.[0]?.primary;
+  // Baby shower templates show the baby's name instead of heroNames
+  const names = /baby/i.test(template?.category || '') ? pick('babyName', 'heroNames') : pick('heroNames');
+  const coverImage = pick('hero_image_url', 'heroImageUrl', 'photoUrl', 'galleryImages');
+  const eventDate = formatEventDate(pick('event_date'), { day: '2-digit', month: '2-digit', year: 'numeric' })
+    ?.replace(/\//g, ' • ');
 
   return (
     <EnvelopeGate
-      names={typeof data?.heroNames === 'string' ? data.heroNames : undefined}
-      accentColor={primaryColor}
+      names={names}
+      accentColor={envelopeColor}
       paperColor={paperColor}
       date={eventDate}
+      heading={getEnvelopeHeading(template?.category, names)}
+      imageUrl={coverImage}
     >
       {content}
     </EnvelopeGate>
   );
+}
+
+function getEnvelopeHeading(category?: string, names?: string) {
+  const c = (category || '').toLowerCase();
+  if (c.includes('boda')) return names?.includes('&') ? '¡Nos casamos!' : '¡Estás invitado a nuestra boda!';
+  if (c.includes('xv')) return '¡Mis XV años!';
+  if (c.includes('graduaci')) return '¡Me gradúo!';
+  if (c.includes('baby')) return 'Baby Shower';
+  if (c.includes('bautiz')) return '¡Mi bautizo!';
+  if (c.includes('cumple')) return '¡Vamos a celebrar!';
+  return '¡Estás invitado!';
 }

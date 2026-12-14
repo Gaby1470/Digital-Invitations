@@ -1,30 +1,28 @@
-// Mirrors the closed envelope from EnvelopeGate so the handoff is seamless
+// Neutral stand-in for EnvelopeGate's closed envelope; the real one is tinted once invitation data loads
 export default function Loading() {
   return (
     <div
-      className="fixed inset-0 z-[100] flex h-dvh flex-col items-center justify-center gap-10 px-6"
-      style={{ background: "radial-gradient(circle at 50% 40%, #fbf7f0 0%, #efe6d8 100%)" }}
+      className="fixed inset-0 z-[100] flex h-dvh flex-col items-center justify-center px-6"
+      style={{ background: "#fbfaf7" }}
       role="status"
       aria-live="polite"
     >
-      <div className="relative aspect-[4/3] w-[min(82vw,380px)] animate-pulse">
-        <div className="absolute inset-0 rounded-md shadow-xl" style={{ background: "#efe6d8" }} />
+      <div className="relative mt-[calc(min(68vw,300px,38dvh)*0.42+1.5rem)] aspect-[4/3] w-[min(68vw,300px,38dvh)] animate-pulse">
+        <div className="absolute inset-0 rounded-sm shadow-xl" style={{ background: "#d9d4ca" }} />
         <div
-          className="absolute inset-0 rounded-md"
-          style={{ background: "#f7f0e4", clipPath: "polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%)" }}
+          className="absolute inset-0"
+          style={{ background: "#e4dfd6", clipPath: "polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%)" }}
         />
         <div
           className="absolute inset-x-0 top-0 h-[56%]"
-          style={{ background: "#e6d9c3", clipPath: "polygon(0 0, 100% 0, 50% 100%)" }}
+          style={{ background: "#cfc9bd", clipPath: "polygon(0 0, 100% 0, 54% 96%, 50% 100%, 46% 96%)" }}
         />
         <div
-          className="absolute left-1/2 top-[56%] h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-lg"
-          style={{ background: "radial-gradient(circle at 35% 30%, #b08d57, #b08d57cc 70%, #00000040)" }}
+          className="absolute left-1/2 top-[56%] h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-md"
+          style={{ background: "radial-gradient(circle at 35% 30%, #e3d2b0, #c9a96e 55%, #8a6f40 100%)" }}
         />
       </div>
-      <p className="font-serif text-xs uppercase tracking-[0.3em] text-neutral-600">
-        Preparando tu invitación…
-      </p>
+      <p className="mt-8 font-serif text-sm text-neutral-600">Cargando invitación…</p>
     </div>
   );
 }
